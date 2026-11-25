@@ -65,12 +65,6 @@ export default function AdminDashboardScreen() {
       onPress: () => router.push('/pages/admin-events' as any),
     },
     {
-      id: 'settings',
-      label: 'Settings',
-      icon: 'settings',
-      onPress: () => router.push('/(admin)/profile' as any),
-    },
-    {
       id: 'volunteers',
       label: 'Volunteers',
       icon: 'volunteers',
@@ -121,34 +115,28 @@ export default function AdminDashboardScreen() {
         <Text style={styles.sectionHeading}>Pending actions</Text>
         <View style={styles.pendingRow}>
           {/* Card 1: Volunteer Requests (Pastel Blue) */}
-          <TouchableOpacity
+          <View
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardBlue, borderColor: DashboardPalette.cardBlueBorder, borderWidth: 1 }]}
-            activeOpacity={0.85}
-            onPress={() => router.push('/(admin)/volunteers' as any)}
           >
             <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingVolunteersCount}</Text>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Volunteers{'\n'}requests</Text>
-          </TouchableOpacity>
+          </View>
 
           {/* Card 2: Plantation Requests (Pastel Sage Green) */}
-          <TouchableOpacity
+          <View
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardSage, borderColor: DashboardPalette.cardSageBorder, borderWidth: 1 }]}
-            activeOpacity={0.85}
-            onPress={() => router.push('/(admin)/requests' as any)}
           >
             <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingRequestsCount}</Text>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Plantation{'\n'}requests</Text>
-          </TouchableOpacity>
+          </View>
 
           {/* Card 3: Planting Updates (Pastel Yellow / Lime) */}
-          <TouchableOpacity
+          <View
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardLime, borderColor: DashboardPalette.cardLimeBorder, borderWidth: 1 }]}
-            activeOpacity={0.85}
-            onPress={() => router.push('/(admin)/requests' as any)}
           >
             <Text style={[styles.pendingNumber, { color: '#111827' }]}>{activeRequestsCount}</Text>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Planting{'\n'}updates</Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* ─── Section 2: Quick Actions (Circular Buttons) ─── */}
@@ -175,63 +163,43 @@ export default function AdminDashboardScreen() {
           {/* Row 1 */}
           <View style={styles.overviewRow}>
             {/* Volunteers Card (Pastel Blue) */}
-            <TouchableOpacity
+            <View
               style={[styles.overviewCard, { backgroundColor: DashboardPalette.overviewBlue, borderColor: DashboardPalette.overviewBlueBorder, borderWidth: 1 }]}
-              activeOpacity={0.85}
-              onPress={() => router.push('/(admin)/volunteers' as any)}
             >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalVolunteersCount}</Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
+              <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalVolunteersCount}</Text>
               <Text style={[styles.overviewTitle, { color: '#111827' }]}>Volunteers</Text>
               <Text style={[styles.overviewSub, { color: '#6B7280' }]}>+12% in a month</Text>
-            </TouchableOpacity>
+            </View>
 
             {/* Requests Card (Pastel Sage Green) */}
-            <TouchableOpacity
+            <View
               style={[styles.overviewCard, { backgroundColor: DashboardPalette.overviewSage, borderColor: DashboardPalette.overviewSageBorder, borderWidth: 1 }]}
-              activeOpacity={0.85}
-              onPress={() => router.push('/(admin)/requests' as any)}
             >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalRequestsCount}</Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
+              <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalRequestsCount}</Text>
               <Text style={[styles.overviewTitle, { color: '#111827' }]}>Requests</Text>
               <Text style={[styles.overviewSub, { color: '#6B7280' }]}>+18% in a month</Text>
-            </TouchableOpacity>
+            </View>
           </View>
 
           {/* Row 2 */}
           <View style={styles.overviewRow}>
             {/* Trees Planted Card (Pastel Sage Green) */}
-            <TouchableOpacity
+            <View
               style={[styles.overviewCard, { backgroundColor: DashboardPalette.overviewSage, borderColor: DashboardPalette.overviewSageBorder, borderWidth: 1 }]}
-              activeOpacity={0.85}
-              onPress={() => router.push('/(admin)/requests' as any)}
             >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalTreesPlanted}</Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
+              <Text style={[styles.overviewNumber, { color: '#111827' }]}>{totalTreesPlanted}</Text>
               <Text style={[styles.overviewTitle, { color: '#111827' }]}>Trees planted</Text>
               <Text style={[styles.overviewSub, { color: '#6B7280' }]}>+12% in a month</Text>
-            </TouchableOpacity>
+            </View>
 
             {/* Sapling Survival Rate Card (Pastel Yellow / Lime) */}
-            <TouchableOpacity
+            <View
               style={[styles.overviewCard, { backgroundColor: DashboardPalette.overviewLime, borderColor: DashboardPalette.overviewLimeBorder, borderWidth: 1 }]}
-              activeOpacity={0.85}
-              onPress={() => router.push('/(admin)/requests' as any)}
             >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>96%</Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
+              <Text style={[styles.overviewNumber, { color: '#111827' }]}>96%</Text>
               <Text style={[styles.overviewTitle, { color: '#111827' }]}>Sapling Survival</Text>
               <Text style={[styles.overviewSub, { color: '#6B7280' }]}>Healthy in Dadar</Text>
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
 

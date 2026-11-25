@@ -4,11 +4,7 @@
  * Shown on app launch for ~2.5 seconds with a fade-in animation.
  * Automatically navigates to the Onboarding flow after the delay.
  *
- * Design:
- *  - Deep organic forest green full-screen background (#163E2B)
- *  - Circular tree emblem seal centered with crisp contrast
- *  - "Aanandvan" brand name with comfortable line height and no text clipping
- *  - Urban forestry subtitle & community tagline
+ * Features the signature Aanandvan geometric tree logo badge matching Slide 1 of Onboarding.
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -19,7 +15,6 @@ import {
   StatusBar,
 } from 'react-native';
 import { router } from 'expo-router';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/common';
 
 export default function SplashScreen() {
@@ -81,7 +76,7 @@ export default function SplashScreen() {
 
       {/* ─── Center Emblem & Brand Name ─── */}
       <View style={styles.centerContainer}>
-        {/* Emblem Seal */}
+        {/* Emblem Seal with Aanandvan Tree Logo */}
         <Animated.View
           style={[
             styles.logoWrap,
@@ -89,9 +84,8 @@ export default function SplashScreen() {
           ]}
         >
           <View style={styles.sealCircle}>
-            <View style={styles.innerSeal}>
-              <MaterialCommunityIcons name="sprout" size={56} color="#FFFFFF" />
-            </View>
+            <AanandvanTreeLogo size={58} color="#FFFFFF" />
+            <Text style={styles.sealLabel}>Aanandvan</Text>
           </View>
         </Animated.View>
 
@@ -115,6 +109,62 @@ export default function SplashScreen() {
     </View>
   );
 }
+
+// ─── Complete Aanandvan Tree Logo (matching Slide 1 of Onboarding) ───────────
+
+const AanandvanTreeLogo: React.FC<{ size: number; color?: string }> = ({ size, color = '#FFFFFF' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    {/* Trunk */}
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        width: size * 0.12,
+        height: size * 0.35,
+        backgroundColor: color,
+        borderRadius: 4,
+        opacity: 0.95,
+      }}
+    />
+    {/* Lower Canopy Ellipse */}
+    <View
+      style={{
+        position: 'absolute',
+        bottom: size * 0.28,
+        width: size * 0.82,
+        height: size * 0.42,
+        borderRadius: size * 0.5,
+        backgroundColor: color,
+        opacity: 0.85,
+      }}
+    />
+    {/* Upper Canopy Dome */}
+    <View
+      style={{
+        position: 'absolute',
+        top: 0,
+        width: size * 0.6,
+        height: size * 0.52,
+        borderRadius: size * 0.5,
+        backgroundColor: color,
+        opacity: 0.95,
+      }}
+    />
+    {/* Ground base curve */}
+    <View
+      style={{
+        position: 'absolute',
+        bottom: -2,
+        width: size * 0.65,
+        height: size * 0.16,
+        borderBottomWidth: size * 0.045,
+        borderColor: color,
+        borderRadius: size * 0.35,
+        opacity: 0.5,
+      }}
+    />
+  </View>
+);
 
 // ─── Inline Leaf Motif ────────────────────────────────────────────────────────
 
@@ -164,29 +214,26 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   sealCircle: {
-    width: 126,
-    height: 126,
-    borderRadius: 63,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.45)',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+    borderWidth: 2.5,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: 'rgba(11, 59, 36, 0.88)',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.35,
     shadowRadius: 18,
     elevation: 8,
   },
-  innerSeal: {
-    width: 98,
-    height: 98,
-    borderRadius: 49,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+  sealLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.4,
   },
   brandWrap: {
     alignItems: 'center',

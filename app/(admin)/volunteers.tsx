@@ -31,6 +31,11 @@ type FilterKey = 'all' | 'pending' | 'verified' | 'blocked';
 export default function AdminVolunteersScreen() {
   const { volunteers, approveVolunteer } = useApp();
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const toggleExpand = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
 
   const pendingVolunteers = volunteers.filter((v) => v.status === 'pending');
   const pendingCount = pendingVolunteers.length;
@@ -71,27 +76,32 @@ export default function AdminVolunteersScreen() {
     const isPending = item.status === 'pending';
     const isBlocked = !!item.isBlocked;
     const isInactive = isInactiveOver30Days(item.lastActiveDate);
+    const isExpanded = expandedId === item.id;
 
     const badge = isBlocked
       ? { label: 'Suspended', bg: '#FEE2E2', fg: '#991B1B' }
       : isPending
-      ? { label: 'Verification Required', bg: '#FEF3C7', fg: '#92400E' }
-      : { label: 'Active Volunteer', bg: '#DCFCE7', fg: '#166534' };
+      ? { label: 'Pending', bg: '#FEF3C7', fg: '#92400E' }
+      : { label: 'Active', bg: '#DCFCE7', fg: '#166534' };
 
-    const acceptedCount = item.acceptedDrivesCount ?? 0;
-    const ongoingCount = item.ongoingDrivesCount ?? 0;
-    const completedCount = item.completedDrivesCount ?? 0;
+    const totalDrives = item.acceptedDrivesCount ?? 0;
+    const activeDrives = item.ongoingDrivesCount ?? 0;
+    const pendingDrives = item.completedDrivesCount ?? Math.max(0, totalDrives - activeDrives);
     const lastActive = item.lastActiveDate || 'Just applied';
     const volCode = item.volunteerCode || `VOL-DAD-${item.id.slice(-4).toUpperCase()}`;
+    const cleanCity = (item.city || 'Dadar Mumbai').replace(/,/g, '');
 
     return (
-      <View
+      <TouchableOpacity
         style={[
           styles.card,
           isPending && styles.cardPending,
           isBlocked && styles.cardBlocked,
         ]}
+        onPress={() => toggleExpand(item.id)}
+        activeOpacity={0.88}
       >
+        {/* Top Header Row */}
         <View style={styles.cardTopRow}>
           <Image
             source={{
@@ -103,96 +113,118 @@ export default function AdminVolunteersScreen() {
           />
 
           <View style={styles.cardInfo}>
-            <View style={styles.nameCodeRow}>
-              <Text style={styles.cardName} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <View style={styles.volCodeBadge}>
-                <Text style={styles.volCodeText}>{volCode}</Text>
+            {/* Row 1: Name, Code Badge, Status Badge & Chevron */}
+            <View style={styles.cardFirstLine}>
+              <View style={styles.nameCodeGroup}>
+                <Text style={styles.cardName} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <View style={styles.volCodeBadge}>
+                  <Text style={styles.volCodeText}>{volCode}</Text>
+                </View>
+              </View>
+
+              <View style={styles.badgeChevronGroup}>
+                <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
+                  <Text style={[styles.statusText, { color: badge.fg }]}>{badge.label}</Text>
+                </View>
+                <Icon
+                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color="#374151"
+                />
               </View>
             </View>
-            <Text style={styles.cardApplied}>
-              {isPending ? `Applied: ${item.appliedDate}` : `Joined: ${item.appliedDate}`} • {item.city || 'Dadar, Mumbai'}
-            </Text>
-          </View>
 
-          <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
-            <Text style={[styles.statusText, { color: badge.fg }]}>{badge.label}</Text>
+            {/* Row 2: Location & Joined Date */}
+            <View style={styles.cardSecondLine}>
+              <Text style={styles.cardMetaText} numberOfLines={1}>
+                📍 {cleanCity}  |  📅 {isPending ? 'Applied' : 'Joined'} {item.appliedDate}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Bio / Motivation Preview */}
-        {item.bio && (
-          <Text style={styles.bioText} numberOfLines={2}>
-            &ldquo;{item.bio}&rdquo;
-          </Text>
-        )}
-
-        {/* Request Metrics Row (for verified volunteers) */}
-        {!isPending && (
-          <View style={styles.metricsRow}>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricNum}>{acceptedCount}</Text>
-              <Text style={styles.metricLabel}>Accepted</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricBox}>
-              <Text style={[styles.metricNum, { color: '#0369A1' }]}>{ongoingCount}</Text>
-              <Text style={styles.metricLabel}>Active Req</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricBox}>
-              <Text style={[styles.metricNum, { color: '#166534' }]}>{completedCount}</Text>
-              <Text style={styles.metricLabel}>Completed</Text>
-            </View>
+        {/* 3 Pale Green Stat Boxes */}
+        <View style={styles.statBoxesRow}>
+          <View style={styles.statBox}>
+            <Text style={styles.statNum}>{totalDrives}</Text>
+            <Text style={styles.statLabel}>Total Drives</Text>
           </View>
-        )}
 
-        {/* Last Active Date & 30-Day Inactive Flag */}
-        <View style={styles.activityFooterRow}>
-          <Text style={styles.lastActiveText}>
-            {isPending ? 'Status: Pending administrative review' : `Last active: ${lastActive}`}
-          </Text>
-          {isInactive && !isBlocked && (
-            <View style={styles.inactivePill}>
-              <Icon name="alert-triangle" size={11} color="#B45309" />
-              <Text style={styles.inactivePillText}>Inactive &gt;30d</Text>
-            </View>
-          )}
+          <View style={styles.statBox}>
+            <Text style={styles.statNum}>{activeDrives}</Text>
+            <Text style={styles.statLabel}>Active Drives</Text>
+          </View>
+
+          <View style={styles.statBox}>
+            <Text style={styles.statNum}>{pendingDrives}</Text>
+            <Text style={styles.statLabel}>Pending Drives</Text>
+          </View>
         </View>
 
-        {/* Action Buttons */}
-        {isPending ? (
-          <View style={styles.pendingActionRow}>
-            <TouchableOpacity
-              style={styles.inspectBtn}
-              onPress={() => openVolunteer(item)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.inspectBtnText}>Review Profile</Text>
-            </TouchableOpacity>
+        {/* Inside / Remaining Details (Revealed on Click) */}
+        {isExpanded && (
+          <View style={styles.expandedContent}>
+            <View style={styles.divider} />
 
-            <TouchableOpacity
-              style={styles.approveBtn}
-              onPress={() => handleQuickApprove(item)}
-              activeOpacity={0.88}
-            >
-              <Icon name="check" size={14} color="#FFFFFF" />
-              <Text style={styles.approveBtnText}>Verify &amp; Approve</Text>
-            </TouchableOpacity>
+            {/* Bio / Motivation Preview */}
+            {item.bio ? (
+              <View style={styles.bioBox}>
+                <Text style={styles.bioText} numberOfLines={3}>
+                  &ldquo;{item.bio}&rdquo;
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Last Active Date & 30-Day Inactive Flag */}
+            <View style={styles.activityFooterRow}>
+              <Text style={styles.lastActiveText} numberOfLines={1}>
+                {isPending ? 'Status: Pending administrative review' : `Last active: ${lastActive}`}
+              </Text>
+              {isInactive && !isBlocked && (
+                <View style={styles.inactivePill}>
+                  <Icon name="alert-triangle" size={11} color="#B45309" />
+                  <Text style={styles.inactivePillText}>Inactive &gt;30d</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Action Buttons */}
+            {isPending ? (
+              <View style={styles.pendingActionRow}>
+                <TouchableOpacity
+                  style={styles.inspectBtn}
+                  onPress={() => openVolunteer(item)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.inspectBtnText}>Review Profile</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.approveBtn}
+                  onPress={() => handleQuickApprove(item)}
+                  activeOpacity={0.88}
+                >
+                  <Icon name="check" size={14} color="#FFFFFF" />
+                  <Text style={styles.approveBtnText}>Verify &amp; Approve</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => openVolunteer(item)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.actionBtnText}>
+                  {isBlocked ? 'Manage Suspension & History' : 'Manage Volunteer & Active Requests'}
+                </Text>
+                <Icon name="arrow-right" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
           </View>
-        ) : (
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => openVolunteer(item)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.actionBtnText}>
-              {isBlocked ? 'Manage Suspension & History' : 'Manage Volunteer & Active Requests'}
-            </Text>
-          </TouchableOpacity>
         )}
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -208,45 +240,6 @@ export default function AdminVolunteersScreen() {
         <View style={styles.headerRight}>
           <RoleSwitcher theme="light" />
         </View>
-      </View>
-
-      {/* Summary KPI Cards (Interactive Filters) */}
-      <View style={styles.summaryRow}>
-        <TouchableOpacity
-          style={[
-            styles.summaryCard,
-            { backgroundColor: '#FEF3C7', borderColor: filter === 'pending' ? '#D97706' : '#FDE68A' },
-          ]}
-          onPress={() => setFilter(filter === 'pending' ? 'all' : 'pending')}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.summaryNum, { color: '#92400E' }]}>{pendingCount}</Text>
-          <Text style={styles.summaryLabel}>Pending Review</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.summaryCard,
-            { backgroundColor: '#DCFCE7', borderColor: filter === 'verified' ? '#166534' : '#BBF7D0' },
-          ]}
-          onPress={() => setFilter(filter === 'verified' ? 'all' : 'verified')}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.summaryNum, { color: '#166534' }]}>{verifiedCount}</Text>
-          <Text style={styles.summaryLabel}>Active Volunteers</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.summaryCard,
-            { backgroundColor: '#FEE2E2', borderColor: filter === 'blocked' ? '#991B1B' : '#FECACA' },
-          ]}
-          onPress={() => setFilter(filter === 'blocked' ? 'all' : 'blocked')}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.summaryNum, { color: '#991B1B' }]}>{blockedCount}</Text>
-          <Text style={styles.summaryLabel}>Suspended</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Filter Tabs */}
@@ -298,30 +291,6 @@ export default function AdminVolunteersScreen() {
         </ScrollView>
       </View>
 
-      {/* Prominent Verification Callout (Transferred from Home Page per user request) */}
-      {pendingCount > 0 && filter !== 'pending' && (
-        <View style={styles.calloutWrap}>
-          <TouchableOpacity
-            style={styles.verificationCallout}
-            activeOpacity={0.85}
-            onPress={() => setFilter('pending')}
-          >
-            <View style={styles.calloutLeft}>
-              <Icon name="alert-triangle" size={18} color="#92400E" />
-              <View>
-                <Text style={styles.calloutTitle}>
-                  {pendingCount} Volunteer Verification{pendingCount > 1 ? 's' : ''} Awaiting Review
-                </Text>
-                <Text style={styles.calloutSub}>
-                  Tap to view applicant details and issue volunteer IDs
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.calloutAction}>Review →</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {/* List */}
       <FlatList
         data={filteredVolunteers}
@@ -356,7 +325,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 12,
+    paddingBottom: 8,
     backgroundColor: '#FAFBF9',
   },
   headerLeft: {
@@ -364,61 +333,33 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: '800',
     color: '#163E2B',
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#6B7280',
-    marginTop: 1,
+    marginTop: 2,
+    fontWeight: '500',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  summaryRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 8,
-    marginBottom: 12,
-  },
-  summaryCard: {
-    flex: 1,
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    minHeight: 64,
-  },
-  summaryNum: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  summaryLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#4B5563',
-    marginTop: 2,
-    textAlign: 'center',
-  },
   filtersWrap: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
     backgroundColor: '#FAFBF9',
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   filtersContent: {
     paddingHorizontal: 16,
     gap: 8,
   },
   filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E5E7EB',
@@ -428,65 +369,35 @@ const styles = StyleSheet.create({
     borderColor: '#163E2B',
   },
   filterText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#4B5563',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1F2937',
   },
   filterTextActive: {
     color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  calloutWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  verificationCallout: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 10,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  calloutLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  calloutTitle: {
-    fontSize: 13,
     fontWeight: '700',
-    color: '#92400E',
-  },
-  calloutSub: {
-    fontSize: 11,
-    color: '#78350F',
-    marginTop: 1,
-  },
-  calloutAction: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#92400E',
-    marginLeft: 8,
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 6,
     paddingBottom: 100,
-    gap: 10,
+    gap: 12,
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
+    borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EFEFEF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
   cardPending: {
     borderColor: '#FDE68A',
+    backgroundColor: '#FFFFFF',
   },
   cardBlocked: {
     borderColor: '#FECACA',
@@ -497,101 +408,131 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    marginRight: 10,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 12,
     borderWidth: 1,
     borderColor: '#E5E7EB',
+    backgroundColor: '#93C5FD',
   },
   cardInfo: {
     flex: 1,
-    marginRight: 8,
+    justifyContent: 'center',
   },
-  nameCodeRow: {
+  cardFirstLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  nameCodeGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    marginRight: 6,
   },
   cardName: {
-    fontSize: 14.5,
+    fontSize: 15.5,
     fontWeight: '700',
     color: '#111827',
     flexShrink: 1,
   },
   volCodeBadge: {
-    backgroundColor: '#E8EFEA',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    backgroundColor: '#EAF5EE',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
     flexShrink: 0,
   },
   volCodeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '600',
-    color: '#163E2B',
+    color: '#166534',
   },
-  cardApplied: {
-    fontSize: 11.5,
-    color: '#6B7280',
-    marginTop: 2,
+  badgeChevronGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
   },
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
-    flexShrink: 0,
+    borderRadius: 8,
   },
   statusText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '600',
+  },
+  cardSecondLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  cardMetaText: {
+    fontSize: 11.5,
+    color: '#4B5563',
+    fontWeight: '500',
+  },
+  statBoxesRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: '#EFF7F1',
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statNum: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#133E2B',
+  },
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  expandedContent: {
+    marginTop: 12,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+    marginBottom: 10,
+  },
+  bioBox: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 10,
+    borderLeftWidth: 2.5,
+    borderLeftColor: '#163E2B',
   },
   bioText: {
     fontSize: 12,
     color: '#4B5563',
     fontStyle: 'italic',
-    marginTop: 8,
     lineHeight: 16,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#F3F4F6',
-  },
-  metricBox: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricDivider: {
-    width: 1,
-    height: 18,
-    backgroundColor: '#E5E7EB',
-  },
-  metricNum: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  metricLabel: {
-    fontSize: 10.5,
-    color: '#6B7280',
-    fontWeight: '500',
-    marginTop: 1,
   },
   activityFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
     marginBottom: 10,
   },
   lastActiveText: {
     fontSize: 11,
     color: '#6B7280',
+    flex: 1,
+    marginRight: 6,
   },
   inactivePill: {
     flexDirection: 'row',
@@ -601,6 +542,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
+    flexShrink: 0,
   },
   inactivePillText: {
     fontSize: 10,
@@ -614,7 +556,7 @@ const styles = StyleSheet.create({
   inspectBtn: {
     flex: 1,
     height: 38,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: '#F3F4F6',
     borderWidth: 1,
     borderColor: '#E5E7EB',
@@ -629,7 +571,7 @@ const styles = StyleSheet.create({
   approveBtn: {
     flex: 1.3,
     height: 38,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: '#163E2B',
     flexDirection: 'row',
     alignItems: 'center',
@@ -644,9 +586,12 @@ const styles = StyleSheet.create({
   actionBtn: {
     height: 38,
     backgroundColor: '#163E2B',
-    borderRadius: 6,
+    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
   },
   actionBtnText: {
     fontSize: 12.5,
