@@ -46,23 +46,35 @@ export default function AdminDashboardScreen() {
     312
   );
 
-  const quickActions: Array<{
+  const quickActions: {
     id: string;
     label: string;
     icon: IconName;
     onPress: () => void;
-  }> = [
-    {
-      id: 'reports',
-      label: 'Reports',
-      icon: 'document',
-      onPress: () => router.push('/pages/admin-reports' as any),
-    },
+  }[] = [
     {
       id: 'events',
       label: 'Events',
       icon: 'calendar',
       onPress: () => router.push('/pages/admin-events' as any),
+    },
+    {
+      id: 'blogs',
+      label: 'Blogs',
+      icon: 'edit',
+      onPress: () => router.push('/pages/admin-blogs' as any),
+    },
+    {
+      id: 'plant-info',
+      label: 'Plant Info',
+      icon: 'plant',
+      onPress: () => router.push('/pages/admin-plant-info' as any),
+    },
+    {
+      id: 'reports',
+      label: 'Reports',
+      icon: 'document',
+      onPress: () => router.push('/pages/admin-reports' as any),
     },
     {
       id: 'volunteers',
@@ -380,18 +392,18 @@ const styles = StyleSheet.create({
   /* Quick Actions Circular Buttons */
   quickRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     marginBottom: 22,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   quickItem: {
     alignItems: 'center',
-    width: 68,
+    flex: 1,
   },
   quickCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: DashboardPalette.quickCircle,
     borderWidth: 1,
     borderColor: DashboardPalette.quickCircleBorder,
@@ -400,7 +412,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   quickLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: '#374151',
     textAlign: 'center',

@@ -15,9 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/common';
 import { Icon, IconName } from '@/components/common/Icon';
 
-const VISIBLE_TABS: Array<{ name: string; label: string; icon: IconName }> = [
+const VISIBLE_TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'index', label: 'Home', icon: 'home' },
   { name: 'available', label: 'Requests', icon: 'plant' },
+  { name: 'plant-info', label: 'Plant Info', icon: 'info' },
   { name: 'profile', label: 'Profile', icon: 'profile' },
 ];
 
@@ -28,9 +29,11 @@ function VolunteerTabBar(props: any) {
     state?.routes?.[state?.index]?.name ||
     (pathname.includes('/available')
       ? 'available'
-      : pathname.includes('/profile')
-        ? 'profile'
-        : 'index');
+      : pathname.includes('/plant-info')
+        ? 'plant-info'
+        : pathname.includes('/profile')
+          ? 'profile'
+          : 'index');
 
   const renderTab = (tab: { name: string; label: string; icon: IconName }) => {
     const isFocused = activeRouteName === tab.name;
@@ -78,6 +81,7 @@ export default function VolunteerLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="available" options={{ title: 'Requests' }} />
+      <Tabs.Screen name="plant-info" options={{ title: 'Plant Info' }} />
       <Tabs.Screen name="work" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>

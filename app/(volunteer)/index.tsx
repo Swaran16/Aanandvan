@@ -19,13 +19,19 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Text, RoleSwitcher } from '@/components/common';
+import {
+  Text,
+  RoleSwitcher,
+  CommunityOverviewSection,
+  VideoGuideCard,
+  GreenBlogsPreviewSection,
+} from '@/components/common';
 import { Icon, IconName } from '@/components/common/Icon';
 import { useApp } from '@/context/AppContext';
 import { DashboardPalette } from '@/constants/colors';
 
 export default function VolunteerHomeScreen() {
-  const { currentUser, requests, maintenanceItems, volunteers } = useApp();
+  const { currentUser, requests, maintenanceItems } = useApp();
 
   const volunteerName = currentUser.name || 'Vaibhav Shirke';
   const isBlocked = !!currentUser.isBlocked;
@@ -40,19 +46,13 @@ export default function VolunteerHomeScreen() {
   );
 
   const nurturingDueCount = maintenanceItems.filter((m) => m.status === 'needs_water').length || requests.filter((r) => r.status === 'in_progress' || r.status === 'completed').length;
-  const activeVolunteersCount = volunteers.filter((v) => v.status === 'verified').length;
-  const totalTreesPlanted = requests.reduce(
-    (acc, r) => acc + (r.activityUpdate?.saplingsPlanted || (r.status === 'completed' ? 5 : 0)),
-    312
-  );
-  const totalRequestsCount = requests.length;
 
-  const quickSteps: Array<{
+  const quickSteps: {
     id: string;
     label: string;
     icon: IconName;
     onPress: () => void;
-  }> = [
+  }[] = [
     {
       id: 'take-step',
       label: 'Take New\nStep',
@@ -66,14 +66,10 @@ export default function VolunteerHomeScreen() {
       onPress: () => router.push('/pages/active-challenges' as any),
     },
     {
-      id: 'update-log',
-      label: 'Update\nLog Care',
-      icon: 'water',
-      onPress: () =>
-        router.push({
-          pathname: '/pages/log-nurturing',
-          params: { id: assignedRequests[0]?.id || 'REQ-2024-0042' },
-        } as any),
+      id: 'green-events',
+      label: 'Green\nEvents',
+      icon: 'calendar',
+      onPress: () => router.push('/pages/green-events' as any),
     },
     {
       id: 'contribution',
@@ -204,77 +200,14 @@ export default function VolunteerHomeScreen() {
           ))}
         </View>
 
-        {/* ─── Section 3: Platform Overview (3 Platform KPIs Matching Citizen Side) ─── */}
-        <Text style={styles.sectionHeading}>Platform overview</Text>
-        <View style={styles.overviewGrid}>
-          {/* Row 1: Active Volunteers & Total Trees Planted */}
-          <View style={styles.overviewRow}>
-            {/* Active Volunteers Card (Pastel Blue) */}
-            <View
-              style={[
-                styles.overviewCard,
-                {
-                  backgroundColor: DashboardPalette.overviewBlue,
-                  borderColor: DashboardPalette.overviewBlueBorder,
-                  borderWidth: 1,
-                },
-              ]}
-            >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>
-                  {activeVolunteersCount}
-                </Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
-              <Text style={[styles.overviewTitle, { color: '#111827' }]}>Active Volunteers</Text>
-              <Text style={[styles.overviewSub, { color: '#6B7280' }]}>+12% in Dadar</Text>
-            </View>
+        {/* ─── Section 3: Community Overview (4 KPIs + City Breakdown Modals) ─── */}
+        <CommunityOverviewSection />
 
-            {/* Total Trees Planted Card (Pastel Sage Green) */}
-            <View
-              style={[
-                styles.overviewCard,
-                {
-                  backgroundColor: DashboardPalette.overviewSage,
-                  borderColor: DashboardPalette.overviewSageBorder,
-                  borderWidth: 1,
-                },
-              ]}
-            >
-              <View style={styles.overviewTopRow}>
-                <Text style={[styles.overviewNumber, { color: '#111827' }]}>
-                  {totalTreesPlanted.toLocaleString()}
-                </Text>
-                <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-              </View>
-              <Text style={[styles.overviewTitle, { color: '#111827' }]}>Trees Planted</Text>
-              <Text style={[styles.overviewSub, { color: '#6B7280' }]}>Canopy Growing</Text>
-            </View>
-          </View>
+        {/* ─── Section 4: "How to use this app" Video Guide ─── */}
+        <VideoGuideCard />
 
-          {/* Row 2: Total Requests Card (Pastel Lime) */}
-          <View
-            style={[
-              styles.overviewCardFull,
-              {
-                backgroundColor: DashboardPalette.overviewLime,
-                borderColor: DashboardPalette.overviewLimeBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <View style={styles.overviewTopRow}>
-              <Text style={[styles.overviewNumber, { color: '#111827' }]}>
-                {totalRequestsCount}
-              </Text>
-              <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
-            </View>
-            <Text style={[styles.overviewTitle, { color: '#111827' }]}>Total Requests</Text>
-            <Text style={[styles.overviewSub, { color: '#6B7280' }]}>
-              All-time city submissions across Mumbai
-            </Text>
-          </View>
-        </View>
+        {/* ─── Section 5: Green Blogs Preview + View All ─── */}
+        <GreenBlogsPreviewSection />
       </ScrollView>
     </SafeAreaView>
   );
@@ -291,7 +224,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 40,
+    paddingBottom: 90,
   },
   headerRow: {
     flexDirection: 'row',
@@ -425,51 +358,5 @@ const styles = StyleSheet.create({
     color: '#374151',
     textAlign: 'center',
     lineHeight: 15,
-  },
-  /* Platform Overview Grid */
-  overviewGrid: {
-    gap: 12,
-    marginBottom: 22,
-  },
-  overviewRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  overviewCard: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 96,
-    justifyContent: 'space-between',
-  },
-  overviewCardFull: {
-    width: '100%',
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 88,
-    justifyContent: 'space-between',
-  },
-  overviewTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  overviewNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#111827',
-    letterSpacing: -0.4,
-  },
-  overviewTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#111827',
-    marginTop: 6,
-  },
-  overviewSub: {
-    fontSize: 11,
-    color: '#6B7280',
-    fontWeight: '500',
-    marginTop: 1,
   },
 });

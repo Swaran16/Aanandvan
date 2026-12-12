@@ -10,7 +10,13 @@ import {
   NurturingUpdate,
   AppNotificationItem,
   AdminInboxItem,
+  GreenEvent,
+  UserContributionPost,
+  GreenBlog,
+  TreeInfoItem,
 } from '@/types';
+
+export const ADMIN_CONTACT_PHONE = '+91 98200 12345';
 
 interface AppContextType {
   currentRole: UserRole;
@@ -20,6 +26,10 @@ interface AppContextType {
   maintenanceItems: MaintenanceItem[];
   notifications: AppNotificationItem[];
   adminInbox: AdminInboxItem[];
+  greenEvents: GreenEvent[];
+  contributionPosts: UserContributionPost[];
+  greenBlogs: GreenBlog[];
+  treeInfoList: TreeInfoItem[];
   
   // Role & Auth Actions
   switchRole: (role: UserRole) => void;
@@ -66,6 +76,13 @@ interface AppContextType {
   // Maintenance Actions
   addMaintenanceLog: (id: string, note: string) => void;
   waterTree: (id: string) => void;
+
+  // Community Content Actions (Events, Contributions, Blogs, Plant Info)
+  createGreenEvent: (data: Omit<GreenEvent, 'id' | 'createdAt' | 'attendeesCount' | 'joinedByUser'>) => GreenEvent;
+  toggleJoinGreenEvent: (id: string) => void;
+  addContributionPost: (data: { description: string; photos: string[]; location?: string }) => UserContributionPost;
+  createGreenBlog: (data: Omit<GreenBlog, 'id' | 'publishedAt'>) => GreenBlog;
+  addTreeInfo: (data: Omit<TreeInfoItem, 'id' | 'createdAt' | 'addedBy'>) => TreeInfoItem;
 }
 
 const DEFAULT_USERS: Record<UserRole, AppUser> = {
@@ -597,6 +614,197 @@ const INITIAL_ADMIN_INBOX: AdminInboxItem[] = [
   },
 ];
 
+const INITIAL_GREEN_EVENTS: GreenEvent[] = [
+  {
+    id: 'evt-1',
+    title: 'Shivaji Park Green Canopy Drive',
+    description:
+      'Community-scale sapling drive planting 150 indigenous Neem, Peepal, and Karanj saplings along Dadar West roadsides with local residents and verified volunteers. Gardening gloves, sapling guards, and organic compost will be provided at the venue.',
+    location: 'Shivaji Park Grounds & Seaface, Dadar West, Mumbai',
+    date: 'Sunday, 29 Nov 2026',
+    time: '7:30 AM – 10:30 AM',
+    category: 'Mega Plantation',
+    saplingsTarget: 150,
+    coverPhoto:
+      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=700&auto=format&fit=crop&q=80',
+    organizer: 'Aanandvan Mumbai Chapter',
+    attendeesCount: 48,
+    joinedByUser: false,
+    createdAt: '2 days ago',
+  },
+  {
+    id: 'evt-2',
+    title: 'Five Gardens Soil & Mulching Morning',
+    description:
+      'Join fellow Dadar & Matunga citizens and volunteers to enrich sapling basins with organic vermicompost, dry-leaf mulching, and tree-guard alignment before the winter heat sets in.',
+    location: 'Five Gardens Canopy Walk, Matunga East, Mumbai',
+    date: 'Saturday, 05 Dec 2026',
+    time: '7:00 AM – 9:00 AM',
+    category: 'Sapling Care',
+    saplingsTarget: 60,
+    coverPhoto:
+      'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=700&auto=format&fit=crop&q=80',
+    organizer: 'Aanandvan Zone Lead (Matunga)',
+    attendeesCount: 29,
+    joinedByUser: true,
+    createdAt: '4 days ago',
+  },
+  {
+    id: 'evt-3',
+    title: 'Prabhadevi Coastal Windbreak Plantation',
+    description:
+      'Special coastal greening session focusing on salt-tolerant Bakul and Casuarina saplings along the Prabhadevi promenade to strengthen shoreline greenery and shade.',
+    location: 'Prabhadevi Seashore Walkway, Dadar West',
+    date: 'Sunday, 13 Dec 2026',
+    time: '8:00 AM – 10:30 AM',
+    category: 'Coastal Drive',
+    saplingsTarget: 90,
+    coverPhoto:
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?w=700&auto=format&fit=crop&q=80',
+    organizer: 'Aanandvan Coastal Guardians',
+    attendeesCount: 34,
+    joinedByUser: false,
+    createdAt: '1 week ago',
+  },
+];
+
+const INITIAL_CONTRIBUTIONS: UserContributionPost[] = [
+  {
+    id: 'contrib-1',
+    userId: 'user-citizen-1',
+    userName: 'Kartik Vichare',
+    userRole: 'citizen',
+    description:
+      'Watered the 4 newly planted Neem saplings outside Shivaji Park Gate 3 and cleared plastic wrappers from the tree guard base.',
+    photos: [
+      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=80',
+    ],
+    location: 'Shivaji Park, Dadar West',
+    createdAt: '2 days ago',
+  },
+  {
+    id: 'contrib-2',
+    userId: 'user-vol-1',
+    userName: 'Vaibhav Shirke',
+    userRole: 'volunteer',
+    description:
+      'Completed soil loosening, added organic vermicompost, and secured bamboo support stakes for 6 young Peepal saplings.',
+    photos: [
+      'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=600&auto=format&fit=crop&q=80',
+    ],
+    location: 'Hindu Colony, Dadar East',
+    createdAt: 'Yesterday',
+  },
+];
+
+const INITIAL_GREEN_BLOGS: GreenBlog[] = [
+  {
+    id: 'blog-1',
+    title: 'Why Native Trees Matter Most for Mumbai Streets',
+    summary:
+      'Discover how indigenous species like Neem, Karanj, and Bakul outperform ornamental palms in cooling sidewalks and supporting birds.',
+    content:
+      'Urban heat islands across Mumbai neighbourhoods can raise afternoon street temperatures by up to 4°C compared to shaded parks. Planting non-native decorative trees often fails to create dense shade or survive monsoon winds.\n\nAt Aanandvan, every street spot verified by our community prioritizes hardy native species—such as Neem (Azadirachta indica), Karanj (Millettia pinnata), and Bakul (Mimusops elengi). These trees establish deep taproots, shelter native sunbirds and pollinators, and require minimal supplemental watering once they cross their first 18 months.\n\nCitizens and volunteers working together in Dadar and Matunga have already increased sapling survival above 95% through simple alternate-day watering and protective guards.',
+    photos: [
+      'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?w=800&auto=format&fit=crop&q=80',
+    ],
+    author: 'Aanandvan Editorial Team',
+    publishedAt: '22 Nov 2026',
+    tag: 'Urban Forestry',
+  },
+  {
+    id: 'blog-2',
+    title: '5 Simple Ways to Keep Young Saplings Hydrated in Summer',
+    summary:
+      'Practical mulching, morning watering, and clay-pot drip techniques anyone in the neighbourhood can follow.',
+    content:
+      'The first dry season is the most critical window in a young sapling’s life. Even five minutes of care twice a week dramatically boosts survival rates.\n\n1. Water early between 6:30 AM and 9:00 AM so moisture penetrates the root zone before evaporation.\n2. Layer dry leaves or coconut coir around the base (leaving 2 inches clear from the stem) to lock in soil moisture.\n3. Reuse household rinsed water or RO reject water safely for non-flowering street saplings.\n4. Check that tree guards sit upright so stray cattle or parked bikes don’t snap new shoots.\n5. Snap a quick update photo in My Contribution to inspire your neighbours!',
+    photos: [
+      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=800&auto=format&fit=crop&q=80',
+    ],
+    author: 'Dr.Meera Kulkarni • Aanandvan Botanist',
+    publishedAt: '18 Nov 2026',
+    tag: 'Sapling Care',
+  },
+  {
+    id: 'blog-3',
+    title: 'How Dadar Residents Transformed Bare Footpaths into Green Corridors',
+    summary:
+      'Inside the citizen-led movement that turned 14 concrete corners near Shivaji Park into thriving micro-forest pockets.',
+    content:
+      'Six months ago, the outer lanes near Dadar Flower Market and Ranade Road were harsh concrete strips with zero shade. Starting with just three citizen-submitted spot requests, verified Aanandvan volunteers partnered with local shopkeepers who volunteered daily water buckets.\n\nToday, over 45 native saplings stand 6 feet tall along those corridors—cooling daily commuter walks and demonstrating how hyper-local citizen ownership turns one sapling request into lasting urban change.',
+    photos: [
+      'https://images.unsplash.com/photo-1511497584788-876760111969?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=800&auto=format&fit=crop&q=80',
+    ],
+    author: 'Aanandvan Community Desk',
+    publishedAt: '10 Nov 2026',
+    tag: 'Community Story',
+  },
+];
+
+const INITIAL_TREE_INFO: TreeInfoItem[] = [
+  {
+    id: 'tree-1',
+    name: 'Neem (Kadulimb)',
+    scientificName: 'Azadirachta indica',
+    photo:
+      'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=700&auto=format&fit=crop&q=80',
+    explanation:
+      'An evergreen, drought-resistant native shade tree famous for natural air purification, dense cooling canopy, and medicinal leaves that naturally deter pests.',
+    careInfo:
+      'Sunlight: Full sun (6+ hrs) • Watering: Twice weekly for first 12 months, drought-hardy once established • Spacing: 15–20 ft from buildings; thrives in red and loamy urban soil.',
+    nativeZone: 'Avenue Roads & Parks',
+    addedBy: 'Aanandvan Admin',
+    createdAt: '15 Nov 2026',
+  },
+  {
+    id: 'tree-2',
+    name: 'Karanj (Indian Beech)',
+    scientificName: 'Millettia pinnata',
+    photo:
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?w=700&auto=format&fit=crop&q=80',
+    explanation:
+      'One of the best hardy avenue trees for Mumbai’s humid coastal weather. Produces lush green shade and delicate lavender-pink blossoms while tolerating urban pollution.',
+    careInfo:
+      'Sunlight: Full to partial sun • Watering: Moderate (2–3 times/week when young) • Soil: Adapts well to coastal sandy and heavy clay soils; ideal for sidewalks and dividers.',
+    nativeZone: 'Sidewalks & Coastal Roads',
+    addedBy: 'Aanandvan Admin',
+    createdAt: '14 Nov 2026',
+  },
+  {
+    id: 'tree-3',
+    name: 'Peepal (Sacred Fig)',
+    scientificName: 'Ficus religiosa',
+    photo:
+      'https://images.unsplash.com/photo-1511497584788-876760111969?w=700&auto=format&fit=crop&q=80',
+    explanation:
+      'A keystone biodiversity tree supporting dozens of native birds, butterflies, and insects while generating high oxygen output and massive cooling canopy.',
+    careInfo:
+      'Sunlight: Full sun • Watering: Regular moisture in year 1 • Spacing: Plant only in open grounds, large parks, or wide campus corners (25+ ft clearance from foundations).',
+    nativeZone: 'Open Grounds & Parks',
+    addedBy: 'Aanandvan Admin',
+    createdAt: '12 Nov 2026',
+  },
+  {
+    id: 'tree-4',
+    name: 'Bakul (Spanish Cherry)',
+    scientificName: 'Mimusops elengi',
+    photo:
+      'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=700&auto=format&fit=crop&q=80',
+    explanation:
+      'Compact, symmetrical evergreen tree cherished for its fragrant star-shaped cream flowers and dense dark-green foliage suitable for residential lanes.',
+    careInfo:
+      'Sunlight: Bright sun to light shade • Watering: 2–3 times weekly in summer • Soil: Well-drained garden soil enriched with vermicompost; safe near housing society compounds.',
+    nativeZone: 'Housing Societies & Lanes',
+    addedBy: 'Aanandvan Admin',
+    createdAt: '10 Nov 2026',
+  },
+];
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -607,6 +815,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [maintenanceItems, setMaintenanceItems] = useState<MaintenanceItem[]>(INITIAL_MAINTENANCE);
   const [notifications, setNotifications] = useState<AppNotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [adminInbox, setAdminInbox] = useState<AdminInboxItem[]>(INITIAL_ADMIN_INBOX);
+  const [greenEvents, setGreenEvents] = useState<GreenEvent[]>(INITIAL_GREEN_EVENTS);
+  const [contributionPosts, setContributionPosts] = useState<UserContributionPost[]>(INITIAL_CONTRIBUTIONS);
+  const [greenBlogs, setGreenBlogs] = useState<GreenBlog[]>(INITIAL_GREEN_BLOGS);
+  const [treeInfoList, setTreeInfoList] = useState<TreeInfoItem[]>(INITIAL_TREE_INFO);
 
   const switchRole = (role: UserRole) => {
     setCurrentRole(role);
@@ -1265,6 +1477,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  // ─── Community Content Actions ───────────────────────────────────────────
+  const createGreenEvent = (
+    data: Omit<GreenEvent, 'id' | 'createdAt' | 'attendeesCount' | 'joinedByUser'>
+  ): GreenEvent => {
+    const newEvent: GreenEvent = {
+      ...data,
+      id: `evt-${Date.now()}`,
+      attendeesCount: 1,
+      joinedByUser: false,
+      createdAt: 'Just now',
+    };
+    setGreenEvents(prev => [newEvent, ...prev]);
+
+    const notif: AppNotificationItem = {
+      id: `n-${Date.now()}`,
+      section: 'Today',
+      title: 'New Green Event Posted! 🌿',
+      body: `${newEvent.title} on ${newEvent.date} at ${newEvent.location}.`,
+      time: 'Just now',
+      icon: 'calendar',
+      unread: true,
+    };
+    setNotifications(prev => [notif, ...prev]);
+    return newEvent;
+  };
+
+  const toggleJoinGreenEvent = (id: string) => {
+    setGreenEvents(prev =>
+      prev.map(evt => {
+        if (evt.id !== id) return evt;
+        const nextJoined = !evt.joinedByUser;
+        return {
+          ...evt,
+          joinedByUser: nextJoined,
+          attendeesCount: Math.max(0, evt.attendeesCount + (nextJoined ? 1 : -1)),
+        };
+      })
+    );
+  };
+
+  const addContributionPost = (data: {
+    description: string;
+    photos: string[];
+    location?: string;
+  }): UserContributionPost => {
+    const newPost: UserContributionPost = {
+      id: `contrib-${Date.now()}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      userRole: currentRole,
+      description: data.description,
+      photos: data.photos,
+      location: data.location || currentUser.city || 'Dadar, Mumbai',
+      createdAt: 'Just now',
+    };
+    setContributionPosts(prev => [newPost, ...prev]);
+    return newPost;
+  };
+
+  const createGreenBlog = (data: Omit<GreenBlog, 'id' | 'publishedAt'>): GreenBlog => {
+    const newBlog: GreenBlog = {
+      ...data,
+      id: `blog-${Date.now()}`,
+      publishedAt: 'Today',
+    };
+    setGreenBlogs(prev => [newBlog, ...prev]);
+    return newBlog;
+  };
+
+  const addTreeInfo = (
+    data: Omit<TreeInfoItem, 'id' | 'createdAt' | 'addedBy'>
+  ): TreeInfoItem => {
+    const newTree: TreeInfoItem = {
+      ...data,
+      id: `tree-${Date.now()}`,
+      addedBy: currentUser.name || 'Aanandvan Admin',
+      createdAt: 'Today',
+    };
+    setTreeInfoList(prev => [newTree, ...prev]);
+    return newTree;
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1275,6 +1569,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         maintenanceItems,
         notifications,
         adminInbox,
+        greenEvents,
+        contributionPosts,
+        greenBlogs,
+        treeInfoList,
         switchRole,
         loginAs,
         logout,
@@ -1301,6 +1599,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unblockVolunteer,
         addMaintenanceLog,
         waterTree,
+        createGreenEvent,
+        toggleJoinGreenEvent,
+        addContributionPost,
+        createGreenBlog,
+        addTreeInfo,
       }}
     >
       {children}

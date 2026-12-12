@@ -224,3 +224,57 @@ export interface AdminInboxItem {
   route: string;
   params?: Record<string, string>;
 }
+
+// ─── Green Events (Admin-Posted) ────────────────────────────────────────────
+export interface GreenEvent {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  date: string;
+  time: string;
+  category: string;
+  saplingsTarget: number;
+  coverPhoto: string;
+  organizer: string;
+  attendeesCount: number;
+  joinedByUser?: boolean;
+  createdAt: string;
+}
+
+// ─── User Contributions (Citizen & Volunteer Photo + Description Logs) ──────
+export interface UserContributionPost {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  description: string;
+  photos: string[];
+  location?: string;
+  createdAt: string;
+}
+
+// ─── Green Blogs (Admin-Posted) ─────────────────────────────────────────────
+export interface GreenBlog {
+  id: string;
+  title: string;
+  summary: string;
+  content: string;
+  photos: string[];
+  author: string;
+  publishedAt: string;
+  tag: string;
+}
+
+// ─── Plant Info / Tree Encyclopedia (Admin-Managed) ─────────────────────────
+export interface TreeInfoItem {
+  id: string;
+  name: string;
+  scientificName: string;
+  photo: string;
+  explanation: string;
+  careInfo: string;
+  nativeZone: string;
+  addedBy: string;
+  createdAt: string;
+}

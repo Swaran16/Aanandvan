@@ -65,6 +65,20 @@ export default function CitizenLayout() {
         }}
       />
       <Tabs.Screen
+        name="plant-info"
+        options={{
+          title: 'Plant Info',
+          tabBarIcon: ({ color, focused }) => {
+            const iconColor = typeof color === 'string' ? (focused ? '#0B3B24' : color) : '#6B7280';
+            return (
+              <View style={[styles.iconWrapper, focused ? styles.activePill : undefined]}>
+                <Icon name="info" size={20} color={iconColor} />
+              </View>
+            );
+          },
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
