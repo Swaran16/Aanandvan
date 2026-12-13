@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { Text, RoleSwitcher } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
 import { ADMIN_CONTACT_PHONE, useApp } from '@/context/AppContext';
@@ -18,7 +19,6 @@ import { DashboardPalette } from '@/constants/colors';
 export const PlantInfoView: React.FC = () => {
   const { treeInfoList } = useApp();
   const [search, setSearch] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(treeInfoList[0]?.id || null);
 
   const filteredTrees = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -115,48 +115,48 @@ export const PlantInfoView: React.FC = () => {
         </View>
 
         {/* Tree Encyclopedia List */}
-        {filteredTrees.map((tree) => {
-          const isExpanded = expandedId === tree.id;
-          return (
-            <TouchableOpacity
-              key={tree.id}
-              style={styles.treeCard}
-              activeOpacity={0.88}
-              onPress={() => setExpandedId(isExpanded ? null : tree.id)}
-            >
-              <View style={styles.treeHeaderRow}>
-                <Image
-                  source={{ uri: tree.photo }}
-                  style={styles.treePhoto}
-                  resizeMode="cover"
-                />
-                <View style={styles.treeTitleCol}>
-                  <Text style={styles.treeName}>{tree.name}</Text>
-                  <Text style={styles.treeSci}>{tree.scientificName}</Text>
-                  <View style={styles.zoneBadge}>
-                    <Text style={styles.zoneBadgeText}>{tree.nativeZone}</Text>
-                  </View>
+        {filteredTrees.map((tree) => (
+          <TouchableOpacity
+            key={tree.id}
+            style={styles.treeCard}
+            activeOpacity={0.85}
+            onPress={() =>
+              router.push({
+                pathname: '/pages/plant-details',
+                params: { id: tree.id },
+              } as any)
+            }
+          >
+            <View style={styles.treeHeaderRow}>
+              <Image
+                source={{ uri: tree.photo }}
+                style={styles.treePhoto}
+                resizeMode="cover"
+              />
+              <View style={styles.treeTitleCol}>
+                <Text style={styles.treeName}>{tree.name}</Text>
+                <Text style={styles.treeSci}>{tree.scientificName}</Text>
+                <View style={styles.zoneBadge}>
+                  <Text style={styles.zoneBadgeText}>{tree.nativeZone}</Text>
                 </View>
-                <Icon
-                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={18}
-                  color="#4B5563"
-                />
               </View>
+              <Icon
+                name="chevron-right"
+                size={18}
+                color="#4B5563"
+              />
+            </View>
 
-              <Text style={styles.treeExplanation} numberOfLines={isExpanded ? undefined : 2}>
-                {tree.explanation}
-              </Text>
+            <Text style={styles.treeExplanation} numberOfLines={2}>
+              {tree.explanation}
+            </Text>
 
-              {isExpanded && (
-                <View style={styles.careBox}>
-                  <Text style={styles.careBoxTitle}>Planting &amp; Care Information</Text>
-                  <Text style={styles.careBoxText}>{tree.careInfo}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
+            <View style={styles.cardFooterRow}>
+              <Text style={styles.viewDetailsText}>View planting &amp; care details</Text>
+              <Icon name="arrow-right" size={14} color="#163E2B" />
+            </View>
+          </TouchableOpacity>
+        ))}
 
         {filteredTrees.length === 0 && (
           <View style={styles.emptyBox}>
@@ -341,24 +341,20 @@ const styles = StyleSheet.create({
     color: '#374151',
     lineHeight: 19,
   },
-  careBox: {
-    marginTop: 12,
-    backgroundColor: '#F3F7F4',
-    borderRadius: 10,
-    padding: 12,
-    borderLeftWidth: 3,
-    borderLeftColor: '#163E2B',
+  cardFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 5,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
   },
-  careBoxTitle: {
+  viewDetailsText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#163E2B',
-    marginBottom: 4,
-  },
-  careBoxText: {
-    fontSize: 12.5,
-    color: '#374151',
-    lineHeight: 18,
   },
   emptyBox: {
     alignItems: 'center',

@@ -96,7 +96,17 @@ export default function AdminPlantInfoScreen() {
         </TouchableOpacity>
 
         {treeInfoList.map((tree) => (
-          <View key={tree.id} style={styles.card}>
+          <TouchableOpacity
+            key={tree.id}
+            style={styles.card}
+            activeOpacity={0.85}
+            onPress={() =>
+              router.push({
+                pathname: '/pages/plant-details',
+                params: { id: tree.id },
+              } as any)
+            }
+          >
             <View style={styles.cardHeader}>
               <Image source={{ uri: tree.photo }} style={styles.thumb} resizeMode="cover" />
               <View style={styles.titleCol}>
@@ -106,13 +116,14 @@ export default function AdminPlantInfoScreen() {
                   <Text style={styles.zoneText}>{tree.nativeZone}</Text>
                 </View>
               </View>
+              <Icon name="chevron-right" size={18} color="#6B7280" />
             </View>
             <Text style={styles.explanation}>{tree.explanation}</Text>
             <View style={styles.careBox}>
               <Text style={styles.careLabel}>Care &amp; Plantation Info:</Text>
               <Text style={styles.careText}>{tree.careInfo}</Text>
             </View>
-          </View>
+          </TouchableOpacity>
         ))}
       </ScrollView>
 

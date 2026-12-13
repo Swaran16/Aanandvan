@@ -7,11 +7,11 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/common/Text';
-import { Icon } from '@/components/common/Icon';
+import { Icon, IconName } from '@/components/common/Icon';
 import { DashboardPalette } from '@/constants/colors';
 import { useApp } from '@/context/AppContext';
 
-type CityModalType = 'volunteers' | 'aqi' | null;
+type CityModalType = 'trees' | 'volunteers' | 'aqi' | 'breaths' | null;
 
 const CITY_AQI_DATA: { city: string; aqi: number; status: string }[] = [
   { city: 'Shivaji Park, Mumbai', aqi: 64, status: 'Satisfactory' },
@@ -21,6 +21,25 @@ const CITY_AQI_DATA: { city: string; aqi: number; status: string }[] = [
   { city: 'Wadala, Mumbai', aqi: 89, status: 'Moderate' },
   { city: 'Bandra West, Mumbai', aqi: 84, status: 'Moderate' },
 ];
+
+// Historical baseline trees distributed across active zones (sums to 312)
+const BASE_ZONE_TREES: { city: string; keywords: string[]; baseTrees: number }[] = [
+  { city: 'Shivaji Park, Mumbai', keywords: ['shivaji park'], baseTrees: 86 },
+  { city: 'Dadar West, Mumbai', keywords: ['dadar'], baseTrees: 68 },
+  { city: 'Prabhadevi, Mumbai', keywords: ['prabhadevi'], baseTrees: 52 },
+  { city: 'Matunga East, Mumbai', keywords: ['matunga'], baseTrees: 44 },
+  { city: 'Wadala, Mumbai', keywords: ['wadala'], baseTrees: 34 },
+  { city: 'Bandra West, Mumbai', keywords: ['bandra'], baseTrees: 28 },
+];
+
+function resolveZoneName(rawLocation?: string): string {
+  const loc = (rawLocation || '').trim();
+  const lower = loc.toLowerCase();
+  const matched = BASE_ZONE_TREES.find((zone) =>
+    zone.keywords.some((kw) => lower.includes(kw))
+  );
+  return matched ? matched.city : loc || 'Dadar West, Mumbai';
+}
 
 export const CommunityOverviewSection: React.FC = () => {
   const { requests, volunteers } = useApp();
@@ -34,10 +53,35 @@ export const CommunityOverviewSection: React.FC = () => {
     312
   );
 
+  // Formula: total number of trees planted / 2 (2 trees per person)
+  const infiniteBreathsCount = Math.floor(totalTreesPlanted / 2);
+
   const avgAqi = useMemo(() => {
     const sum = CITY_AQI_DATA.reduce((acc, c) => acc + c.aqi, 0);
     return Math.round(sum / CITY_AQI_DATA.length);
   }, []);
+
+  const locationTreeStats = useMemo(() => {
+    const map = new Map<string, number>();
+    BASE_ZONE_TREES.forEach((z) => map.set(z.city, z.baseTrees));
+
+    requests.forEach((r) => {
+      const planted =
+        r.activityUpdate?.saplingsPlanted || (r.status === 'completed' ? 5 : 0);
+      if (planted > 0) {
+        const zone = resolveZoneName(r.location);
+        map.set(zone, (map.get(zone) || 0) + planted);
+      }
+    });
+
+    return Array.from(map.entries())
+      .map(([city, trees]) => ({
+        city,
+        trees,
+        breaths: Math.floor(trees / 2),
+      }))
+      .sort((a, b) => b.trees - a.trees);
+  }, [requests]);
 
   const volunteerCityBreakdown = useMemo(() => {
     const map = new Map<string, number>();
@@ -55,14 +99,75 @@ export const CommunityOverviewSection: React.FC = () => {
       .sort((a, b) => b.count - a.count);
   }, [activeVolunteers]);
 
+  const modalMeta = useMemo<{
+    icon: IconName;
+    title: string;
+    subtitle: string;
+    rows: { key: string; city: string; sub?: string; value: string | number }[];
+  } | null>(() => {
+    switch (modalType) {
+      case 'trees':
+        return {
+          icon: 'plant',
+          title: 'Location-wise Trees Planted',
+          subtitle: `Total ${totalTreesPlanted.toLocaleString()} native trees planted across Aanandvan locations`,
+          rows: locationTreeStats.map((item) => ({
+            key: item.city,
+            city: item.city,
+            sub: `${item.breaths.toLocaleString()} breaths supported`,
+            value: item.trees.toLocaleString(),
+          })),
+        };
+      case 'breaths':
+        return {
+          icon: 'sun',
+          title: 'Location-wise Infinite Breaths',
+          subtitle: `Formula: Trees Planted ÷ 2 (2 trees per person) • Total ${infiniteBreathsCount.toLocaleString()}`,
+          rows: locationTreeStats.map((item) => ({
+            key: item.city,
+            city: item.city,
+            sub: `${item.trees.toLocaleString()} trees planted (2 trees/person)`,
+            value: item.breaths.toLocaleString(),
+          })),
+        };
+      case 'aqi':
+        return {
+          icon: 'sun',
+          title: 'City-wise AQI Index',
+          subtitle: 'Live air quality index across active Aanandvan zones',
+          rows: CITY_AQI_DATA.map((item) => ({
+            key: item.city,
+            city: item.city,
+            sub: item.status,
+            value: item.aqi,
+          })),
+        };
+      case 'volunteers':
+        return {
+          icon: 'volunteers',
+          title: 'Volunteers by City',
+          subtitle: 'Verified volunteers active across city zones',
+          rows: volunteerCityBreakdown.map((item) => ({
+            key: item.city,
+            city: item.city,
+            value: item.count,
+          })),
+        };
+      default:
+        return null;
+    }
+  }, [modalType, totalTreesPlanted, infiniteBreathsCount, locationTreeStats, volunteerCityBreakdown]);
+
   return (
     <>
       <Text style={styles.sectionHeading}>Community overview</Text>
       <View style={styles.overviewGrid}>
         {/* Row 1: Trees Planted & Active Volunteers */}
         <View style={styles.overviewRow}>
-          {/* Trees Planted (Pastel Sage Green) */}
-          <View
+          {/* Trees Planted (Pastel Sage Green - Clickable for Location Breakdown) */}
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => setModalType('trees')}
             style={[
               styles.overviewCard,
               {
@@ -74,11 +179,11 @@ export const CommunityOverviewSection: React.FC = () => {
           >
             <View style={styles.overviewTopRow}>
               <Text style={styles.overviewNumber}>{totalTreesPlanted.toLocaleString()}</Text>
-              <Icon name="plant" size={16} color={DashboardPalette.overviewArrow} />
+              <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
             </View>
             <Text style={styles.overviewTitle}>Trees Planted</Text>
-            <Text style={styles.overviewSub}>Canopy Growing</Text>
-          </View>
+            <Text style={styles.overviewSub}>Tap for location data</Text>
+          </TouchableOpacity>
 
           {/* Active Volunteers (Pastel Blue - Clickable for City Breakdown) */}
           <TouchableOpacity
@@ -125,8 +230,10 @@ export const CommunityOverviewSection: React.FC = () => {
             <Text style={styles.overviewSub}>Tap for city AQI</Text>
           </TouchableOpacity>
 
-          {/* Infinite Breaths (Pastel Mint/Sage) */}
-          <View
+          {/* Infinite Breaths (Pastel Mint/Sage - Clickable for Location Breakdown) */}
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => setModalType('breaths')}
             style={[
               styles.overviewCard,
               {
@@ -137,86 +244,68 @@ export const CommunityOverviewSection: React.FC = () => {
             ]}
           >
             <View style={styles.overviewTopRow}>
-              <Text style={styles.overviewNumber}>∞</Text>
-              <Icon name="sun" size={16} color={DashboardPalette.overviewArrow} />
+              <Text style={styles.overviewNumber}>{infiniteBreathsCount.toLocaleString()}</Text>
+              <Icon name="arrow-up-right" size={16} color={DashboardPalette.overviewArrow} />
             </View>
             <Text style={styles.overviewTitle}>Infinite Breaths</Text>
-            <Text style={styles.overviewSub}>Pure oxygen impact</Text>
-          </View>
+            <Text style={styles.overviewSub}>Tap for location data</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* City-wise Breakdown Modal */}
+      {/* City-wise / Location-wise Breakdown Modal */}
       <Modal
-        visible={modalType !== null}
+        visible={modalMeta !== null}
         transparent
         animationType="fade"
         onRequestClose={() => setModalType(null)}
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderLeft}>
-                <Icon
-                  name={modalType === 'aqi' ? 'sun' : 'volunteers'}
-                  size={18}
-                  color="#163E2B"
-                />
-                <Text style={styles.modalTitle}>
-                  {modalType === 'aqi' ? 'City-wise AQI Index' : 'Volunteers by City'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setModalType(null)}
-                style={styles.closeBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Icon name="close" size={18} color="#374151" />
-              </TouchableOpacity>
-            </View>
+            {modalMeta && (
+              <>
+                <View style={styles.modalHeader}>
+                  <View style={styles.modalHeaderLeft}>
+                    <Icon name={modalMeta.icon} size={18} color="#163E2B" />
+                    <Text style={styles.modalTitle}>{modalMeta.title}</Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setModalType(null)}
+                    style={styles.closeBtn}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Icon name="close" size={18} color="#374151" />
+                  </TouchableOpacity>
+                </View>
 
-            <Text style={styles.modalSubtitle}>
-              {modalType === 'aqi'
-                ? 'Live air quality index across active Aanandvan zones'
-                : 'Verified volunteers active across city zones'}
-            </Text>
+                <Text style={styles.modalSubtitle}>{modalMeta.subtitle}</Text>
 
-            <ScrollView style={styles.modalList} showsVerticalScrollIndicator={false}>
-              {modalType === 'aqi'
-                ? CITY_AQI_DATA.map((item) => (
-                    <View key={item.city} style={styles.cityRow}>
+                <ScrollView style={styles.modalList} showsVerticalScrollIndicator={false}>
+                  {modalMeta.rows.map((row) => (
+                    <View key={row.key} style={styles.cityRow}>
                       <View style={styles.cityLeft}>
                         <Icon name="map-pin" size={14} color="#163E2B" />
-                        <View>
-                          <Text style={styles.cityName}>{item.city}</Text>
-                          <Text style={styles.citySub}>{item.status}</Text>
+                        <View style={styles.cityTextCol}>
+                          <Text style={styles.cityName}>{row.city}</Text>
+                          {row.sub ? <Text style={styles.citySub}>{row.sub}</Text> : null}
                         </View>
                       </View>
                       <View style={styles.rightNumBadge}>
-                        <Text style={styles.rightNumText}>{item.aqi}</Text>
-                      </View>
-                    </View>
-                  ))
-                : volunteerCityBreakdown.map((item) => (
-                    <View key={item.city} style={styles.cityRow}>
-                      <View style={styles.cityLeft}>
-                        <Icon name="map-pin" size={14} color="#163E2B" />
-                        <Text style={styles.cityName}>{item.city}</Text>
-                      </View>
-                      <View style={styles.rightNumBadge}>
-                        <Text style={styles.rightNumText}>{item.count}</Text>
+                        <Text style={styles.rightNumText}>{row.value}</Text>
                       </View>
                     </View>
                   ))}
-            </ScrollView>
+                </ScrollView>
 
-            <TouchableOpacity
-              style={styles.modalCloseCta}
-              onPress={() => setModalType(null)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.modalCloseCtaText}>Close</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalCloseCta}
+                  onPress={() => setModalType(null)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalCloseCtaText}>Close</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -328,6 +417,9 @@ const styles = StyleSheet.create({
     gap: 8,
     flex: 1,
     marginRight: 10,
+  },
+  cityTextCol: {
+    flex: 1,
   },
   cityName: {
     fontSize: 13.5,
