@@ -3,7 +3,7 @@
  *
  * Implements the approved visual spec:
  * - Header: Avatar, Namaste, Kartik Vichare, RoleSwitcher pill, Bell icon
- * - Section 1: "Track My Green Movement" (3 distinct pastel cards: Blue, Sage, Lime for Pending, Verified, In Progress — Non-clickable)
+ * - Section 1: "Track My Green Movement" (Single dark-green 5-digit counter banner)
  * - Section 2: "Quick Steps" (3 circular lime buttons: New Tree Request, My Contribution, Green Event)
  * - Section 3: "Community overview" (3 Platform KPIs: Active Volunteers, Total Trees Planted, Total Requests — Non-clickable)
  * - Section 4: "How to use this app" Video guide card with YouTube link
@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Text,
   RoleSwitcher,
+  GreenMovementBanner,
   CommunityOverviewSection,
   VideoGuideCard,
   GreenBlogsPreviewSection,
@@ -32,17 +33,9 @@ import { useApp } from '@/context/AppContext';
 import { DashboardPalette } from '@/constants/colors';
 
 export default function CitizenHomeScreen() {
-  const { currentUser, requests } = useApp();
+  const { currentUser } = useApp();
 
   const citizenName = currentUser.name || 'Kartik Vichare';
-
-  // Requests submitted by this citizen or relevant to citizen
-  const myRequests = requests.filter(
-    (r) => r.citizenName?.includes('Kartik') || r.citizenId === currentUser.id
-  );
-  const myPendingCount = myRequests.filter((r) => r.status === 'pending' || r.status === 'needs_info').length;
-  const myVerifiedCount = myRequests.filter((r) => r.status === 'verified').length;
-  const myInProgressCount = myRequests.filter((r) => r.status === 'assigned' || r.status === 'scheduled' || r.status === 'in_progress' || r.status === 'completed').length;
 
   const quickSteps: {
     id: string;
@@ -115,54 +108,8 @@ export default function CitizenHomeScreen() {
           </View>
         </View>
 
-        {/* ─── Section 1: Track My Green Movement (3 Pastel Non-Clickable Cards) ─── */}
-        <Text style={styles.sectionHeading}>Track My Green Movement</Text>
-        <View style={styles.pendingRow}>
-          {/* Card 1: Pending review (Pastel Blue) - Non-clickable */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardBlue,
-                borderColor: DashboardPalette.cardBlueBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{myPendingCount}</Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>Pending{'\n'}review</Text>
-          </View>
-
-          {/* Card 2: Verified requests (Pastel Sage Green) - Non-clickable */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardSage,
-                borderColor: DashboardPalette.cardSageBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{myVerifiedCount}</Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>Verified{'\n'}requests</Text>
-          </View>
-
-          {/* Card 3: In progress requests (Pastel Yellow / Lime) - Non-clickable */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardLime,
-                borderColor: DashboardPalette.cardLimeBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{myInProgressCount}</Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>In progress{'\n'}requests</Text>
-          </View>
-        </View>
+        {/* ─── Section 1: Track My Green Movement ─── */}
+        <GreenMovementBanner />
 
         {/* ─── Section 2: Quick Steps (3 Circular Buttons) ─── */}
         <Text style={styles.sectionHeading}>Quick Steps</Text>
@@ -273,31 +220,6 @@ const styles = StyleSheet.create({
     color: '#163E2B',
     marginBottom: 12,
     marginTop: 4,
-  },
-  /* Pending Actions 3 Pastel Cards */
-  pendingRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 22,
-  },
-  pendingCard: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 96,
-    justifyContent: 'space-between',
-  },
-  pendingNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#111827',
-    letterSpacing: -0.4,
-  },
-  pendingLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
-    lineHeight: 16,
   },
   /* Quick Steps Circular Buttons */
   quickRow: {

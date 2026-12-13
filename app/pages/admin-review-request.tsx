@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
+import { AdminTakeoverModal } from '@/components/admin/AdminTakeoverModal';
 import { useApp } from '@/context/AppContext';
 
 const DEFAULT_AREA = [
@@ -47,10 +48,11 @@ function chunkIntoRows<T>(items: T[], size: number): T[][] {
 
 export default function AdminReviewRequestScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { requests, requestClarification } = useApp();
+  const { requests, requestClarification, adminTakeoverRequest } = useApp();
 
   const [clarifyModalVisible, setClarifyModalVisible] = useState(false);
   const [clarificationNotes, setClarificationNotes] = useState('');
+  const [takeoverModalVisible, setTakeoverModalVisible] = useState(false);
 
   const req = useMemo(() => {
     if (!id) return requests[0];
@@ -78,6 +80,13 @@ export default function AdminReviewRequestScreen() {
     req.status === 'completed';
 
   const isNeedsInfo = req.status === 'needs_info';
+  const isSuspended = req.status === 'suspended';
+  const isCompletedForAdmin =
+    !!req.isPlantationCompletedForAdmin ||
+    req.status === 'completed' ||
+    !!req.activityReport ||
+    !!req.activityUpdate;
+  const canAdminTakeOver = !req.isTakenOverByAdmin && !isCompletedForAdmin;
 
   const areaPhotos =
     req.areaPhotos && req.areaPhotos.length >= 2
@@ -113,6 +122,15 @@ export default function AdminReviewRequestScreen() {
     );
   };
 
+  const handleConfirmTakeover = (note: string) => {
+    setTakeoverModalVisible(false);
+    adminTakeoverRequest(req.id, note);
+    router.push({
+      pathname: '/pages/upload-activity',
+      params: { id: req.id },
+    } as any);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -146,7 +164,7 @@ export default function AdminReviewRequestScreen() {
                 styles.statusBadge,
                 isAlreadyVerified
                   ? { backgroundColor: '#DCFCE7' }
-                  : isNeedsInfo
+                  : isNeedsInfo || isSuspended
                   ? { backgroundColor: '#FEE2E2' }
                   : { backgroundColor: '#FEF3C7' },
               ]}
@@ -156,13 +174,15 @@ export default function AdminReviewRequestScreen() {
                   styles.statusText,
                   isAlreadyVerified
                     ? { color: '#166534' }
-                    : isNeedsInfo
+                    : isNeedsInfo || isSuspended
                     ? { color: '#B91C1C' }
                     : { color: '#92400E' },
                 ]}
               >
                 {isAlreadyVerified
                   ? 'Verified'
+                  : isSuspended
+                  ? 'Suspended by Volunteer'
                   : isNeedsInfo
                   ? 'Clarification Needed'
                   : 'Pending Review'}
@@ -171,6 +191,27 @@ export default function AdminReviewRequestScreen() {
             <Text style={styles.reqIdText}>#{req.id.toUpperCase()}</Text>
           </View>
         </View>
+
+        {/* Existing Suspension Note (if suspended by volunteer) */}
+        {isSuspended && (
+          <View style={styles.activeClarifyBox}>
+            <Text style={styles.activeClarifyTitle}>
+              Suspended by {req.suspendedByVolunteerName || 'Volunteer'}
+              {req.suspendedAt ? ` (${req.suspendedAt})` : ''}:
+            </Text>
+            <Text style={styles.activeClarifyText}>
+              {`"${req.suspensionReason || 'No reason provided.'}"`}
+            </Text>
+          </View>
+        )}
+
+        {/* Admin Takeover Note (if taken over by Admin squad) */}
+        {req.isTakenOverByAdmin && req.adminTakeoverNote && (
+          <View style={styles.takeoverNoteBox}>
+            <Text style={styles.takeoverNoteTitle}>Admin Takeover Note:</Text>
+            <Text style={styles.takeoverNoteText}>{`"${req.adminTakeoverNote}"`}</Text>
+          </View>
+        )}
 
         {/* Existing Clarification Notes (if already sent) */}
         {isNeedsInfo && req.adminClarificationNotes && (
@@ -252,12 +293,32 @@ export default function AdminReviewRequestScreen() {
       {/* ─── Footer Action Bar ─── */}
       <View style={styles.footer}>
         {isAlreadyVerified ? (
-          <View style={styles.verifiedBanner}>
-            <Icon name="check-circle" size={18} color="#0B3B24" />
-            <Text style={styles.verifiedBannerText}>
-              This request is verified and published to volunteers.
-            </Text>
-          </View>
+          <>
+            <View style={styles.verifiedBanner}>
+              <Icon name="check-circle" size={18} color="#0B3B24" />
+              <Text style={styles.verifiedBannerText}>
+                {req.isTakenOverByAdmin
+                  ? 'Taken over by Aanandvan Direct Mobile Squad.'
+                  : req.assignedVolunteerName
+                  ? `Assigned to ${req.assignedVolunteerName}.`
+                  : 'This request is verified and published to volunteers.'}
+              </Text>
+            </View>
+            {canAdminTakeOver && (
+              <TouchableOpacity
+                style={styles.takeoverFooterBtn}
+                onPress={() => setTakeoverModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Icon name="plant" size={16} color="#FFFFFF" />
+                <Text style={styles.takeoverFooterBtnText}>
+                  {req.assignedVolunteerName
+                    ? `Take Over from ${req.assignedVolunteerName}`
+                    : 'Take Over Request (Admin Squad)'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </>
         ) : (
           <>
             <TouchableOpacity
@@ -281,9 +342,31 @@ export default function AdminReviewRequestScreen() {
               <Icon name="help" size={16} color="#0B3B24" />
               <Text style={styles.clarifyBtnText}>Request Clarification from Citizen</Text>
             </TouchableOpacity>
+
+            {canAdminTakeOver && (
+              <TouchableOpacity
+                style={styles.takeoverFooterBtn}
+                onPress={() => setTakeoverModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Icon name="plant" size={16} color="#FFFFFF" />
+                <Text style={styles.takeoverFooterBtnText}>Take Over Request (Admin Squad)</Text>
+              </TouchableOpacity>
+            )}
           </>
         )}
       </View>
+
+      {/* ─── Admin Takeover Note Modal ─── */}
+      <AdminTakeoverModal
+        visible={takeoverModalVisible}
+        requestTitle={req.title}
+        assignedVolunteerName={
+          req.assignedVolunteerId !== 'admin-team' ? req.assignedVolunteerName : undefined
+        }
+        onConfirmTakeover={handleConfirmTakeover}
+        onClose={() => setTakeoverModalVisible(false)}
+      />
 
       {/* ─── Clarification Note Modal ─── */}
       <Modal visible={clarifyModalVisible} transparent animationType="slide">
@@ -571,6 +654,39 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#0B3B24',
+  },
+  takeoverNoteBox: {
+    backgroundColor: '#EBF4EF',
+    borderLeftWidth: 3,
+    borderLeftColor: '#163E2B',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
+  },
+  takeoverNoteTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#163E2B',
+    marginBottom: 4,
+  },
+  takeoverNoteText: {
+    fontSize: 12.5,
+    color: '#1F2937',
+    lineHeight: 18,
+  },
+  takeoverFooterBtn: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#166534',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  takeoverFooterBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   modalBackdrop: {
     flex: 1,

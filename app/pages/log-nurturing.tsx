@@ -44,7 +44,12 @@ export default function LogNurturingScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { requests, addNurturingUpdate, currentUser } = useApp();
 
-  const req = (id ? requests.find(r => r.id === id) : null) || requests.find(r => r.status === 'completed') || requests[0];
+  const req =
+    (id ? requests.find(r => r.id === id) : null) ||
+    requests.find(
+      r => r.status === 'in_progress' || r.status === 'completed' || !!r.activityUpdate || !!r.activityReport
+    ) ||
+    requests[0];
 
   const [notes, setNotes] = useState('');
   const [selectedActions, setSelectedActions] = useState<string[]>([ACTION_OPTIONS[0]]);

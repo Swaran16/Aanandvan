@@ -2,10 +2,9 @@
  * Admin Plantation Requests Screen — Aanandvan
  *
  * Dedicated pipeline for admin triage:
- * - Sleek filter tabs (All, Pending, Verified & Open, Active, Completed)
+ * - Sleek filter tabs (Pending, Active, Clarification)
  * - Prioritized request listing
- * - "Admin Takeover" button on unassigned requests
- * - Citizen details, area photos strip, and direct review navigation
+ * - Citizen details, assigned volunteer info, area photos strip, and direct review navigation
  */
 
 import React, { useMemo, useState } from 'react';
@@ -16,16 +15,16 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, RoleSwitcher } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
+import { AdminTakeoverModal } from '@/components/admin/AdminTakeoverModal';
 import { useApp } from '@/context/AppContext';
 import { PlantationRequest } from '@/types';
 
-type FilterKey = 'all' | 'pending' | 'verified' | 'active' | 'completed';
+type FilterKey = 'pending' | 'active' | 'clarification';
 
 const FALLBACK_PHOTOS = [
   'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300&auto=format&fit=crop',
@@ -34,63 +33,64 @@ const FALLBACK_PHOTOS = [
   'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=300&auto=format&fit=crop',
 ];
 
+const isActivePipeline = (r: PlantationRequest) => {
+  const isCompletedForAdmin =
+    !!r.isPlantationCompletedForAdmin ||
+    r.status === 'completed' ||
+    !!r.activityReport ||
+    !!r.activityUpdate;
+  return (
+    !isCompletedForAdmin &&
+    (r.status === 'verified' ||
+      r.status === 'assigned' ||
+      r.status === 'scheduled' ||
+      r.status === 'in_progress')
+  );
+};
+
 export default function AdminRequestsScreen() {
+  const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
   const { requests, adminTakeoverRequest } = useApp();
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [takeoverTarget, setTakeoverTarget] = useState<PlantationRequest | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<{
+    param?: string;
+    value: FilterKey;
+  } | null>(null);
+
+  const paramFilter: FilterKey | undefined =
+    filterParam === 'pending' || filterParam === 'active' || filterParam === 'clarification'
+      ? filterParam
+      : undefined;
+  const filter: FilterKey =
+    (selectedFilter && selectedFilter.param === filterParam
+      ? selectedFilter.value
+      : paramFilter) ?? 'pending';
+  const setFilter = (value: FilterKey) =>
+    setSelectedFilter({ param: filterParam, value });
 
   const pendingCount = requests.filter((r) => r.status === 'pending').length;
-  const verifiedCount = requests.filter((r) => r.status === 'verified').length;
-  const activeCount = requests.filter(
-    (r) => r.status === 'assigned' || r.status === 'scheduled' || r.status === 'in_progress'
-  ).length;
-  const completedCount = requests.filter((r) => r.status === 'completed').length;
+  const activeCount = requests.filter(isActivePipeline).length;
+  const clarificationCount = requests.filter((r) => r.status === 'needs_info').length;
 
   const filteredRequests = useMemo(() => {
-    let list = requests;
     if (filter === 'pending') {
-      list = requests.filter((r) => r.status === 'pending');
-    } else if (filter === 'verified') {
-      list = requests.filter((r) => r.status === 'verified');
-    } else if (filter === 'active') {
-      list = requests.filter(
-        (r) => r.status === 'assigned' || r.status === 'scheduled' || r.status === 'in_progress'
-      );
-    } else if (filter === 'completed') {
-      list = requests.filter((r) => r.status === 'completed');
+      return requests.filter((r) => r.status === 'pending');
     }
-
-    const priority: Record<string, number> = {
-      pending: 0,
-      needs_info: 1,
-      verified: 2,
-      assigned: 3,
-      scheduled: 4,
-      in_progress: 5,
-      completed: 6,
-    };
-    return [...list].sort(
-      (a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9)
-    );
+    if (filter === 'active') {
+      return requests.filter(isActivePipeline);
+    }
+    return requests.filter((r) => r.status === 'needs_info');
   }, [requests, filter]);
 
-  const handleTakeover = (reqId: string, title: string) => {
-    Alert.alert(
-      'Admin Squad Takeover',
-      `Take over "${title}"? This assigns the request directly to the internal Aanandvan squad for immediate execution.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Takeover',
-          onPress: () => {
-            adminTakeoverRequest(reqId);
-            router.push({
-              pathname: '/pages/upload-activity',
-              params: { id: reqId },
-            } as any);
-          },
-        },
-      ]
-    );
+  const handleConfirmTakeover = (note: string) => {
+    if (!takeoverTarget) return;
+    const reqId = takeoverTarget.id;
+    setTakeoverTarget(null);
+    adminTakeoverRequest(reqId, note);
+    router.push({
+      pathname: '/pages/upload-activity',
+      params: { id: reqId },
+    } as any);
   };
 
   const renderCard = ({ item }: { item: PlantationRequest }) => {
@@ -102,6 +102,7 @@ export default function AdminRequestsScreen() {
     const isPending = item.status === 'pending';
     const isVerifiedUnassigned = item.status === 'verified';
     const isNeedsInfo = item.status === 'needs_info';
+    const canTakeOver = !item.isTakenOverByAdmin && !isNeedsInfo;
 
     return (
       <View style={[styles.card, isPending && styles.cardPending]}>
@@ -146,7 +147,11 @@ export default function AdminRequestsScreen() {
                 ? 'Clarification Needed'
                 : isVerifiedUnassigned
                 ? 'Verified • Open for Volunteers'
-                : item.status.replace(/_/g, ' ')}
+                : item.isTakenOverByAdmin
+                ? 'Admin Squad Assigned'
+                : item.status === 'scheduled'
+                ? 'Scheduled by Volunteer'
+                : 'Assigned to Volunteer'}
             </Text>
           </View>
         </View>
@@ -173,10 +178,26 @@ export default function AdminRequestsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.submittedBy}>Submitted by: {item.citizenName || 'Kartik Vichare'}</Text>
             <Text style={styles.submittedDate}>
-              {item.createdAt} • Dadar Ward
+              {item.assignedVolunteerName
+                ? `Assigned to: ${item.assignedVolunteerName} • ${item.createdAt}`
+                : `${item.createdAt} • Dadar Ward`}
             </Text>
           </View>
         </View>
+
+        {isNeedsInfo && item.adminClarificationNotes ? (
+          <View style={styles.clarifyNoteBox}>
+            <Text style={styles.clarifyNoteLabel}>Clarification Requested:</Text>
+            <Text style={styles.clarifyNoteText}>{item.adminClarificationNotes}</Text>
+          </View>
+        ) : null}
+
+        {item.isTakenOverByAdmin && item.adminTakeoverNote ? (
+          <View style={styles.takeoverNoteBox}>
+            <Text style={styles.takeoverNoteLabel}>Admin Takeover Note:</Text>
+            <Text style={styles.takeoverNoteText}>{item.adminTakeoverNote}</Text>
+          </View>
+        ) : null}
 
         {/* Buttons Row */}
         <View style={styles.cardActionsRow}>
@@ -195,15 +216,32 @@ export default function AdminRequestsScreen() {
             </Text>
           </TouchableOpacity>
 
-          {/* Admin Takeover Button (if unaccepted by volunteers) */}
-          {isVerifiedUnassigned && (
+          {/* Admin Takeover Button (for pending, verified, or volunteer-assigned requests) */}
+          {canTakeOver && (
             <TouchableOpacity
               style={styles.takeoverBtn}
-              onPress={() => handleTakeover(item.id, item.title)}
+              onPress={() => setTakeoverTarget(item)}
               activeOpacity={0.85}
             >
               <Icon name="plant" size={14} color="#FFFFFF" />
-              <Text style={styles.takeoverBtnText}>Take Over Request</Text>
+              <Text style={styles.takeoverBtnText}>Take Over</Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Upload Update if Admin already took over */}
+          {item.isTakenOverByAdmin && (
+            <TouchableOpacity
+              style={styles.takeoverBtn}
+              onPress={() =>
+                router.push({
+                  pathname: '/pages/upload-activity',
+                  params: { id: item.id },
+                } as any)
+              }
+              activeOpacity={0.85}
+            >
+              <Icon name="camera" size={14} color="#FFFFFF" />
+              <Text style={styles.takeoverBtnText}>Upload Update</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -227,23 +265,13 @@ export default function AdminRequestsScreen() {
         </View>
       </View>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs: Pending, Active, Clarification */}
       <View style={styles.filtersWrap}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filtersContent}
         >
-          <TouchableOpacity
-            style={[styles.filterPill, filter === 'all' && styles.filterPillActive]}
-            onPress={() => setFilter('all')}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
-              All ({requests.length})
-            </Text>
-          </TouchableOpacity>
-
           <TouchableOpacity
             style={[styles.filterPill, filter === 'pending' && styles.filterPillActive]}
             onPress={() => setFilter('pending')}
@@ -255,32 +283,22 @@ export default function AdminRequestsScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.filterPill, filter === 'verified' && styles.filterPillActive]}
-            onPress={() => setFilter('verified')}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.filterText, filter === 'verified' && styles.filterTextActive]}>
-              Verified ({verifiedCount})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
             style={[styles.filterPill, filter === 'active' && styles.filterPillActive]}
             onPress={() => setFilter('active')}
             activeOpacity={0.8}
           >
             <Text style={[styles.filterText, filter === 'active' && styles.filterTextActive]}>
-              Active Req ({activeCount})
+              Active ({activeCount})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.filterPill, filter === 'completed' && styles.filterPillActive]}
-            onPress={() => setFilter('completed')}
+            style={[styles.filterPill, filter === 'clarification' && styles.filterPillActive]}
+            onPress={() => setFilter('clarification')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.filterText, filter === 'completed' && styles.filterTextActive]}>
-              Completed ({completedCount})
+            <Text style={[styles.filterText, filter === 'clarification' && styles.filterTextActive]}>
+              Clarification ({clarificationCount})
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -297,6 +315,18 @@ export default function AdminRequestsScreen() {
             <Text style={styles.emptyText}>No requests match this filter.</Text>
           </View>
         }
+      />
+
+      <AdminTakeoverModal
+        visible={takeoverTarget !== null}
+        requestTitle={takeoverTarget?.title || ''}
+        assignedVolunteerName={
+          takeoverTarget?.assignedVolunteerId !== 'admin-team'
+            ? takeoverTarget?.assignedVolunteerName
+            : undefined
+        }
+        onConfirmTakeover={handleConfirmTakeover}
+        onClose={() => setTakeoverTarget(null)}
       />
     </SafeAreaView>
   );
@@ -490,6 +520,44 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  clarifyNoteBox: {
+    backgroundColor: '#FEF2F2',
+    borderLeftWidth: 3,
+    borderLeftColor: '#DC2626',
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 12,
+  },
+  clarifyNoteLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#991B1B',
+    marginBottom: 2,
+  },
+  clarifyNoteText: {
+    fontSize: 12,
+    color: '#7F1D1D',
+    lineHeight: 16,
+  },
+  takeoverNoteBox: {
+    backgroundColor: '#EBF4EF',
+    borderLeftWidth: 3,
+    borderLeftColor: '#163E2B',
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 12,
+  },
+  takeoverNoteLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#163E2B',
+    marginBottom: 2,
+  },
+  takeoverNoteText: {
+    fontSize: 12,
+    color: '#1F2937',
+    lineHeight: 16,
   },
   emptyBox: {
     paddingVertical: 48,

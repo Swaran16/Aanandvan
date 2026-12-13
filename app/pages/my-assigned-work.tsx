@@ -3,8 +3,9 @@
  * Linked from Quick Actions on Volunteer Home
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Alert,
   View,
   StyleSheet,
   ScrollView,
@@ -16,10 +17,13 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
+import { SuspendRequestModal } from '@/components/volunteer/SuspendRequestModal';
 import { useApp } from '@/context/AppContext';
+import { PlantationRequest } from '@/types';
 
 export default function MyAssignedWorkScreen() {
-  const { requests } = useApp();
+  const { requests, volunteerSuspendRequest } = useApp();
+  const [suspendTarget, setSuspendTarget] = useState<PlantationRequest | null>(null);
 
   const assigned = requests.filter(
     r => r.status === 'assigned' || r.status === 'scheduled' || r.status === 'in_progress'
@@ -50,8 +54,10 @@ export default function MyAssignedWorkScreen() {
         <View style={styles.list}>
           {assigned.map(item => {
             const hasSchedule = !!item.schedule?.date;
-            const isPlanted = !!item.activityUpdate?.photos?.length || item.status === 'completed';
-            const isInProgress = item.status === 'in_progress' || isPlanted;
+            const isPlanted =
+              !!item.activityUpdate?.photos?.length ||
+              !!item.activityReport?.photos?.length ||
+              item.status === 'completed';
             const needsScheduling = !hasSchedule && item.status === 'assigned';
 
             return (
@@ -149,6 +155,15 @@ export default function MyAssignedWorkScreen() {
                         <Text style={styles.fillActionText}>Log Care</Text>
                       </TouchableOpacity>
                     )}
+
+                    {!isPlanted && (
+                      <TouchableOpacity
+                        style={styles.suspendActionBtn}
+                        onPress={() => setSuspendTarget(item)}
+                      >
+                        <Text style={styles.suspendActionText}>Suspend</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               </View>
@@ -156,6 +171,19 @@ export default function MyAssignedWorkScreen() {
           })}
         </View>
       </ScrollView>
+
+      <SuspendRequestModal
+        visible={suspendTarget !== null}
+        requestTitle={suspendTarget?.title || ''}
+        onConfirmSuspend={(reason) => {
+          if (suspendTarget) {
+            volunteerSuspendRequest(suspendTarget.id, reason);
+            setSuspendTarget(null);
+            Alert.alert('Request Suspended', 'Your note has been sent to Admin.');
+          }
+        }}
+        onClose={() => setSuspendTarget(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -295,6 +323,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  suspendActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suspendActionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
 });
 

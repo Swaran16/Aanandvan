@@ -68,6 +68,7 @@ export type PlantationStatus =
   | 'scheduled'
   | 'in_progress'
   | 'completed'
+  | 'suspended'
   | 'rejected';
 
 export interface ScheduleDetails {
@@ -139,6 +140,12 @@ export interface PlantationRequest {
   nurturingUpdates?: NurturingUpdate[];
   adminClarificationNotes?: string;
   isTakenOverByAdmin?: boolean;
+  adminTakeoverNote?: string;
+  isPlantationCompletedForAdmin?: boolean;
+  suspensionReason?: string;
+  suspendedByVolunteerId?: string;
+  suspendedByVolunteerName?: string;
+  suspendedAt?: string;
 }
 
 export type VolunteerStatus = 'pending' | 'verified' | 'rejected' | 'suspended';

@@ -20,18 +20,33 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, RoleSwitcher } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
 import { useApp } from '@/context/AppContext';
 import { VolunteerApplication } from '@/types';
 
-type FilterKey = 'all' | 'pending' | 'verified' | 'blocked';
+type FilterKey = 'pending' | 'verified' | 'blocked';
 
 export default function AdminVolunteersScreen() {
+  const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
   const { volunteers, approveVolunteer } = useApp();
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [selectedFilter, setSelectedFilter] = useState<{
+    param?: string;
+    value: FilterKey;
+  } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const paramFilter: FilterKey | undefined =
+    filterParam === 'pending' || filterParam === 'verified' || filterParam === 'blocked'
+      ? filterParam
+      : undefined;
+  const filter: FilterKey =
+    (selectedFilter && selectedFilter.param === filterParam
+      ? selectedFilter.value
+      : paramFilter) ?? 'pending';
+  const setFilter = (value: FilterKey) =>
+    setSelectedFilter({ param: filterParam, value });
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -45,8 +60,7 @@ export default function AdminVolunteersScreen() {
   const filteredVolunteers = useMemo(() => {
     if (filter === 'pending') return volunteers.filter((v) => v.status === 'pending');
     if (filter === 'verified') return volunteers.filter((v) => v.status === 'verified' && !v.isBlocked);
-    if (filter === 'blocked') return volunteers.filter((v) => v.isBlocked);
-    return volunteers;
+    return volunteers.filter((v) => v.isBlocked);
   }, [volunteers, filter]);
 
   const openVolunteer = (vol: VolunteerApplication) => {
@@ -242,23 +256,13 @@ export default function AdminVolunteersScreen() {
         </View>
       </View>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs: Pending, Active, Suspended */}
       <View style={styles.filtersWrap}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filtersContent}
         >
-          <TouchableOpacity
-            style={[styles.filterPill, filter === 'all' && styles.filterPillActive]}
-            onPress={() => setFilter('all')}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
-              All ({volunteers.length})
-            </Text>
-          </TouchableOpacity>
-
           <TouchableOpacity
             style={[styles.filterPill, filter === 'pending' && styles.filterPillActive]}
             onPress={() => setFilter('pending')}

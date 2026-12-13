@@ -107,6 +107,10 @@ export default function RootLayout() {
             name="pages/plant-details"
             options={{ headerShown: false, animation: 'slide_from_right' }}
           />
+          <Stack.Screen
+            name="pages/admin-planting-updates"
+            options={{ headerShown: false, animation: 'slide_from_right' }}
+          />
 
           {/* 404 */}
           <Stack.Screen name="+not-found" options={{ title: 'Not Found', headerShown: true }} />

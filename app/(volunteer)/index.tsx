@@ -3,7 +3,7 @@
  *
  * Implements the approved visual spec:
  * - Header: Avatar, Namaste, Vaibhav Shirke, RoleSwitcher pill, Bell icon
- * - Section 1: "Track My Green Achievement" (3 distinct soft pastel cards: Assigned to me, Hydration due, Sapling survival — Non-clickable)
+ * - Section 1: "Track My Green Movement" (Single dark-green 5-digit counter banner)
  * - Section 2: "Quick Steps" (4 circular buttons: Take New Step, Active Challenges, Update Log Care, My Contribution)
  * - Section 3: "Platform overview" (3 Platform KPIs matching citizen side: Active Volunteers, Total Trees Planted, Total Requests — Non-clickable)
  * - Removed: Priority Nurturing Alerts & Active Requests in Dadar (clean & lightweight)
@@ -22,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Text,
   RoleSwitcher,
+  GreenMovementBanner,
   CommunityOverviewSection,
   VideoGuideCard,
   GreenBlogsPreviewSection,
@@ -31,21 +32,10 @@ import { useApp } from '@/context/AppContext';
 import { DashboardPalette } from '@/constants/colors';
 
 export default function VolunteerHomeScreen() {
-  const { currentUser, requests, maintenanceItems } = useApp();
+  const { currentUser } = useApp();
 
   const volunteerName = currentUser.name || 'Vaibhav Shirke';
   const isBlocked = !!currentUser.isBlocked;
-
-  const assignedRequests = requests.filter(
-    (r) =>
-      (r.status === 'assigned' || r.status === 'scheduled' || r.status === 'in_progress' || (r.status === 'completed' && (!r.assignedVolunteerName || r.assignedVolunteerName.includes('Vaibhav')))) &&
-      (!r.assignedVolunteerName ||
-        r.assignedVolunteerName.includes('Vaibhav') ||
-        r.assignedVolunteerName.includes('Shirke') ||
-        r.assignedVolunteerId === currentUser.id)
-  );
-
-  const nurturingDueCount = maintenanceItems.filter((m) => m.status === 'needs_water').length || requests.filter((r) => r.status === 'in_progress' || r.status === 'completed').length;
 
   const quickSteps: {
     id: string;
@@ -131,56 +121,8 @@ export default function VolunteerHomeScreen() {
           </View>
         )}
 
-        {/* ─── Section 1: Track My Green Achievement (3 Pastel Non-Clickable Cards) ─── */}
-        <Text style={styles.sectionHeading}>Track My Green Achievement</Text>
-        <View style={styles.pendingRow}>
-          {/* Card 1: Assigned to Me (Pastel Blue) */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardBlue,
-                borderColor: DashboardPalette.cardBlueBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>
-              {assignedRequests.length}
-            </Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>Assigned to{'\n'}me</Text>
-          </View>
-
-          {/* Card 2: Hydration Due Today (Pastel Sage Green) */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardSage,
-                borderColor: DashboardPalette.cardSageBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{nurturingDueCount}</Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>Hydration{'\n'}due today</Text>
-          </View>
-
-          {/* Card 3: Sapling Survival Rate (Pastel Yellow / Lime) */}
-          <View
-            style={[
-              styles.pendingCard,
-              {
-                backgroundColor: DashboardPalette.cardLime,
-                borderColor: DashboardPalette.cardLimeBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>98%</Text>
-            <Text style={[styles.pendingLabel, { color: '#374151' }]}>Sapling{'\n'}survival</Text>
-          </View>
-        </View>
+        {/* ─── Section 1: Track My Green Movement ─── */}
+        <GreenMovementBanner />
 
         {/* ─── Section 2: Quick Steps (4 Circular Buttons) ─── */}
         <Text style={styles.sectionHeading}>Quick Steps</Text>
@@ -304,31 +246,6 @@ const styles = StyleSheet.create({
     color: '#163E2B',
     marginBottom: 12,
     marginTop: 4,
-  },
-  /* Pending Actions 3 Pastel Cards */
-  pendingRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 22,
-  },
-  pendingCard: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 96,
-    justifyContent: 'space-between',
-  },
-  pendingNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#111827',
-    letterSpacing: -0.4,
-  },
-  pendingLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
-    lineHeight: 16,
   },
   /* Quick Steps Circular Buttons */
   quickRow: {

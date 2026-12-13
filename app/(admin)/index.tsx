@@ -35,8 +35,17 @@ export default function AdminDashboardScreen() {
   const { currentUser, requests, volunteers } = useApp();
 
   const pendingVolunteersCount = volunteers.filter((v) => v.status === 'pending').length;
-  const pendingRequestsCount = requests.filter((r) => r.status === 'pending' || r.status === 'needs_info').length;
-  const activeRequestsCount = requests.filter((r) => r.status === 'assigned' || r.status === 'in_progress' || r.status === 'scheduled').length;
+  const pendingRequestsCount = requests.filter((r) => r.status === 'pending').length;
+  const plantingUpdatesCount = requests.filter((r) => {
+    const isCompletedForAdmin =
+      !!r.isPlantationCompletedForAdmin ||
+      r.status === 'completed' ||
+      !!r.activityReport ||
+      !!r.activityUpdate;
+    const isActiveScheduled =
+      r.status === 'scheduled' || (r.status === 'in_progress' && !isCompletedForAdmin);
+    return isCompletedForAdmin || isActiveScheduled || r.status === 'suspended';
+  }).length;
   const totalVolunteersCount = volunteers.length;
   const totalRequestsCount = requests.length;
 
@@ -75,12 +84,6 @@ export default function AdminDashboardScreen() {
       label: 'Reports',
       icon: 'document',
       onPress: () => router.push('/pages/admin-reports' as any),
-    },
-    {
-      id: 'volunteers',
-      label: 'Volunteers',
-      icon: 'volunteers',
-      onPress: () => router.push('/(admin)/volunteers' as any),
     },
   ];
 
@@ -123,32 +126,57 @@ export default function AdminDashboardScreen() {
           </View>
         </View>
 
-        {/* ─── Section 1: Pending Actions (3 Pastel Cards) ─── */}
+        {/* ─── Section 1: Pending Actions (3 Clickable Pastel Cards) ─── */}
         <Text style={styles.sectionHeading}>Pending actions</Text>
         <View style={styles.pendingRow}>
           {/* Card 1: Volunteer Requests (Pastel Blue) */}
-          <View
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() =>
+              router.push({
+                pathname: '/(admin)/volunteers',
+                params: { filter: 'pending' },
+              } as any)
+            }
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardBlue, borderColor: DashboardPalette.cardBlueBorder, borderWidth: 1 }]}
           >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingVolunteersCount}</Text>
+            <View style={styles.pendingTopRow}>
+              <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingVolunteersCount}</Text>
+              <Icon name="arrow-up-right" size={15} color={DashboardPalette.overviewArrow} />
+            </View>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Volunteers{'\n'}requests</Text>
-          </View>
+          </TouchableOpacity>
 
           {/* Card 2: Plantation Requests (Pastel Sage Green) */}
-          <View
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() =>
+              router.push({
+                pathname: '/(admin)/requests',
+                params: { filter: 'pending' },
+              } as any)
+            }
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardSage, borderColor: DashboardPalette.cardSageBorder, borderWidth: 1 }]}
           >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingRequestsCount}</Text>
+            <View style={styles.pendingTopRow}>
+              <Text style={[styles.pendingNumber, { color: '#111827' }]}>{pendingRequestsCount}</Text>
+              <Icon name="arrow-up-right" size={15} color={DashboardPalette.overviewArrow} />
+            </View>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Plantation{'\n'}requests</Text>
-          </View>
+          </TouchableOpacity>
 
           {/* Card 3: Planting Updates (Pastel Yellow / Lime) */}
-          <View
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => router.push('/pages/admin-planting-updates' as any)}
             style={[styles.pendingCard, { backgroundColor: DashboardPalette.cardLime, borderColor: DashboardPalette.cardLimeBorder, borderWidth: 1 }]}
           >
-            <Text style={[styles.pendingNumber, { color: '#111827' }]}>{activeRequestsCount}</Text>
+            <View style={styles.pendingTopRow}>
+              <Text style={[styles.pendingNumber, { color: '#111827' }]}>{plantingUpdatesCount}</Text>
+              <Icon name="arrow-up-right" size={15} color={DashboardPalette.overviewArrow} />
+            </View>
             <Text style={[styles.pendingLabel, { color: '#374151' }]}>Planting{'\n'}updates</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* ─── Section 2: Quick Actions (Circular Buttons) ─── */}
@@ -375,6 +403,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     minHeight: 96,
+    justifyContent: 'space-between',
+  },
+  pendingTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   pendingNumber: {

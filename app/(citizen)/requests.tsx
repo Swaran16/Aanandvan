@@ -24,6 +24,7 @@ const STATUS_STYLE: Record<PlantationStatus, { label: string; bg: string; fg: st
   scheduled: { label: 'Scheduled', bg: '#EFF6FF', fg: '#1E40AF' },
   in_progress: { label: 'In Progress', bg: '#EFF6FF', fg: '#1E40AF' },
   completed: { label: 'Planted & Nurturing', bg: '#ECFDF5', fg: '#047857' },
+  suspended: { label: 'Under Review', bg: '#FEE2E2', fg: '#B91C1C' },
   rejected: { label: 'Needs Info', bg: '#FEE2E2', fg: '#B91C1C' },
 };
 

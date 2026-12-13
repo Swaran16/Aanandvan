@@ -1,9 +1,8 @@
 /**
  * My Contribution Screen — Aanandvan
- * Role-aware personal green impact tracker for both Citizen & Volunteer:
- * - Impact metrics & status breakdown
+ * Role-aware green activity log for both Citizen & Volunteer:
  * - Upload photos and description of green activities performed
- * - Personal Contribution Feed displaying uploaded entries
+ * - Personal Contribution Feed displaying uploaded activities
  */
 
 import React, { useState } from 'react';
@@ -23,7 +22,6 @@ import { router } from 'expo-router';
 import { Text } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
 import { useApp } from '@/context/AppContext';
-import { DashboardPalette } from '@/constants/colors';
 
 const SAMPLE_ACTIVITY_PHOTOS = [
   'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=80',
@@ -33,10 +31,9 @@ const SAMPLE_ACTIVITY_PHOTOS = [
 ];
 
 export default function MyContributionScreen() {
-  const { currentRole, currentUser, requests, contributionPosts, addContributionPost } = useApp();
+  const { currentRole, currentUser, contributionPosts, addContributionPost } = useApp();
 
   const isVolunteer = currentRole === 'volunteer';
-  const userName = currentUser.name || (isVolunteer ? 'Vaibhav Shirke' : 'Kartik Vichare');
 
   const [uploadModalVisible, setUploadModalVisible] = useState(false);
   const [description, setDescription] = useState('');
@@ -47,36 +44,6 @@ export default function MyContributionScreen() {
   const myPosts = contributionPosts.filter(
     (p) => p.userId === currentUser.id || p.userRole === currentRole
   );
-
-  // Dynamic request-based metrics
-  const relevantRequests = isVolunteer
-    ? requests.filter(
-        (r) =>
-          r.assignedVolunteerId === currentUser.id ||
-          r.assignedVolunteerName?.includes('Vaibhav')
-      )
-    : requests.filter(
-        (r) => r.citizenName?.includes('Kartik') || r.citizenId === currentUser.id
-      );
-
-  const pendingCount = relevantRequests.filter(
-    (r) => r.status === 'pending' || r.status === 'needs_info'
-  ).length;
-  const verifiedCount = relevantRequests.filter((r) => r.status === 'verified').length;
-  const activeCount = relevantRequests.filter(
-    (r) =>
-      r.status === 'assigned' ||
-      r.status === 'scheduled' ||
-      r.status === 'in_progress' ||
-      r.status === 'completed'
-  ).length;
-
-  const adoptedOrPlantedTrees = relevantRequests.reduce(
-    (acc, r) => acc + (r.activityUpdate?.saplingsPlanted || (r.status === 'completed' ? 4 : 0)),
-    0
-  );
-  const careActionsLogged = 10 + myPosts.length;
-  const greenPoints = 240 + myPosts.length * 25 + adoptedOrPlantedTrees * 10;
 
   const handleAddSamplePhoto = () => {
     const next = SAMPLE_ACTIVITY_PHOTOS[photos.length % SAMPLE_ACTIVITY_PHOTOS.length];
@@ -166,29 +133,6 @@ export default function MyContributionScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Impact Summary Card */}
-        <View style={styles.profileCard}>
-          <Image
-            source={{
-              uri:
-                currentUser.avatar ||
-                (isVolunteer
-                  ? 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
-                  : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'),
-            }}
-            style={styles.avatar}
-          />
-          <View style={styles.profileTextCol}>
-            <Text style={styles.profileName}>{userName}</Text>
-            <Text style={styles.profileSub}>
-              {isVolunteer ? 'Verified Green Lead • Dadar Zone' : 'Urban Green Guardian • Dadar Zone'}
-            </Text>
-            <View style={styles.scorePill}>
-              <Text style={styles.scorePillText}>🌱 {greenPoints} Green Points</Text>
-            </View>
-          </View>
-        </View>
-
         {/* Upload Contribution CTA Card */}
         <TouchableOpacity
           style={styles.uploadBanner}
@@ -206,56 +150,6 @@ export default function MyContributionScreen() {
           </View>
           <Icon name="plus" size={20} color="#163E2B" />
         </TouchableOpacity>
-
-        {/* 3 Metric Cards */}
-        <Text style={styles.sectionHeading}>My Impact Overview</Text>
-        <View style={styles.statsRow}>
-          <View
-            style={[
-              styles.statCard,
-              {
-                backgroundColor: DashboardPalette.cardBlue,
-                borderColor: DashboardPalette.cardBlueBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={styles.statNumber}>{relevantRequests.length}</Text>
-            <Text style={styles.statLabel}>
-              {isVolunteer ? 'Drives\nAssigned' : 'Tree Requests\nSubmitted'}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.statCard,
-              {
-                backgroundColor: DashboardPalette.cardSage,
-                borderColor: DashboardPalette.cardSageBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={styles.statNumber}>{adoptedOrPlantedTrees}</Text>
-            <Text style={styles.statLabel}>
-              {isVolunteer ? 'Saplings\nPlanted' : 'Trees Adopted\n& Nurtured'}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.statCard,
-              {
-                backgroundColor: DashboardPalette.cardLime,
-                borderColor: DashboardPalette.cardLimeBorder,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text style={styles.statNumber}>{careActionsLogged}</Text>
-            <Text style={styles.statLabel}>Care Actions{'\n'}Logged</Text>
-          </View>
-        </View>
 
         {/* Uploaded Activities Feed */}
         <View style={styles.feedHeaderRow}>
@@ -295,35 +189,6 @@ export default function MyContributionScreen() {
             )}
           </View>
         ))}
-
-        {/* Request Status Breakdown */}
-        <Text style={[styles.sectionHeading, { marginTop: 18 }]}>
-          {isVolunteer ? 'Assigned Work Breakdown' : 'My Requests Breakdown'}
-        </Text>
-        <View style={styles.breakdownCard}>
-          {!isVolunteer && (
-            <>
-              <View style={styles.breakdownItem}>
-                <View style={[styles.dot, { backgroundColor: '#F59E0B' }]} />
-                <Text style={styles.breakdownLabel}>Pending Review</Text>
-                <Text style={styles.breakdownCount}>{pendingCount}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.breakdownItem}>
-                <View style={[styles.dot, { backgroundColor: '#10B981' }]} />
-                <Text style={styles.breakdownLabel}>Verified by Volunteers</Text>
-                <Text style={styles.breakdownCount}>{verifiedCount}</Text>
-              </View>
-              <View style={styles.divider} />
-            </>
-          )}
-
-          <View style={styles.breakdownItem}>
-            <View style={[styles.dot, { backgroundColor: '#3B82F6' }]} />
-            <Text style={styles.breakdownLabel}>Active Plantation &amp; Nurturing</Text>
-            <Text style={styles.breakdownCount}>{activeCount}</Text>
-          </View>
-        </View>
       </ScrollView>
 
       {/* Upload Contribution Modal */}
@@ -468,48 +333,6 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 50,
   },
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginBottom: 14,
-  },
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    marginRight: 14,
-  },
-  profileTextCol: {
-    flex: 1,
-  },
-  profileName: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  profileSub: {
-    fontSize: 12,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  scorePill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#EBF29D',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-    marginTop: 6,
-  },
-  scorePillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#163E2B',
-  },
   uploadBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -548,28 +371,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#163E2B',
     marginBottom: 10,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 20,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 12,
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#111827',
-  },
-  statLabel: {
-    fontSize: 11,
-    color: '#374151',
-    fontWeight: '600',
-    marginTop: 4,
-    lineHeight: 15,
   },
   feedHeaderRow: {
     flexDirection: 'row',
@@ -629,40 +430,6 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 10,
     backgroundColor: '#E5E7EB',
-  },
-  breakdownCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    padding: 14,
-  },
-  breakdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 10,
-  },
-  breakdownLabel: {
-    fontSize: 13,
-    color: '#374151',
-    flex: 1,
-    fontWeight: '500',
-  },
-  breakdownCount: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#F3F4F6',
-    marginVertical: 6,
   },
   modalBackdrop: {
     flex: 1,

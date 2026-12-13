@@ -3,8 +3,9 @@
  * Displays all current plantation and nurturing tasks assigned to the volunteer.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Alert,
   View,
   StyleSheet,
   ScrollView,
@@ -15,11 +16,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Text } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
+import { SuspendRequestModal } from '@/components/volunteer/SuspendRequestModal';
 import { useApp } from '@/context/AppContext';
 import { PlantationRequest } from '@/types';
 
 export default function ActiveChallengesScreen() {
-  const { requests, currentUser } = useApp();
+  const { requests, volunteerSuspendRequest } = useApp();
+  const [suspendTarget, setSuspendTarget] = useState<PlantationRequest | null>(null);
 
   // Live tasks currently assigned to the volunteer
   const assignedTasks = requests.filter(
@@ -35,7 +38,10 @@ export default function ActiveChallengesScreen() {
 
   const renderAssignedCard = (item: PlantationRequest) => {
     const hasSchedule = !!item.schedule?.date;
-    const isPlanted = !!item.activityUpdate?.photos?.length || item.status === 'completed';
+    const isPlanted =
+      !!item.activityUpdate?.photos?.length ||
+      !!item.activityReport?.photos?.length ||
+      item.status === 'completed';
     const needsScheduling = !hasSchedule && item.status === 'assigned';
 
     const thumb =
@@ -152,6 +158,16 @@ export default function ActiveChallengesScreen() {
               <Text style={styles.primaryActionBtnText}>Log Care</Text>
             </TouchableOpacity>
           )}
+
+          {!isPlanted && (
+            <TouchableOpacity
+              style={styles.suspendActionBtn}
+              onPress={() => setSuspendTarget(item)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.suspendActionBtnText}>Suspend</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -206,6 +222,19 @@ export default function ActiveChallengesScreen() {
           </View>
         )}
       </ScrollView>
+
+      <SuspendRequestModal
+        visible={suspendTarget !== null}
+        requestTitle={suspendTarget?.title || ''}
+        onConfirmSuspend={(reason) => {
+          if (suspendTarget) {
+            volunteerSuspendRequest(suspendTarget.id, reason);
+            setSuspendTarget(null);
+            Alert.alert('Request Suspended', 'Your note has been sent to Admin.');
+          }
+        }}
+        onClose={() => setSuspendTarget(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -400,6 +429,21 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  suspendActionBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suspendActionBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   emptyTasksBox: {
     backgroundColor: '#FFFFFF',

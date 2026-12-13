@@ -42,12 +42,13 @@ interface AppContextType {
   verifyRequest: (id: string) => void;
   rejectRequest: (id: string) => void;
   requestClarification: (id: string, notes: string) => void;
-  adminTakeoverRequest: (id: string) => void;
+  adminTakeoverRequest: (id: string, note?: string) => void;
   republishRequest: (id: string) => void;
   volunteerAcceptRequest: (id: string) => void;
   volunteerScheduleRequest: (id: string, schedule: ScheduleDetails) => void;
   adminApproveSchedule: (id: string) => void;
   volunteerUploadActivity: (id: string, activity: ActivityReport) => void;
+  volunteerSuspendRequest: (id: string, reason: string) => void;
   addNurturingUpdate: (
     id: string,
     update: {
@@ -167,6 +168,7 @@ const INITIAL_REQUESTS: PlantationRequest[] = [
       'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600&auto=format&fit=crop&q=80',
     ],
     status: 'in_progress',
+    isPlantationCompletedForAdmin: true,
     createdAt: '24 Oct 2026',
     distanceKm: 0.6,
     duplicateRisk: 'None detected',
@@ -279,6 +281,7 @@ const INITIAL_REQUESTS: PlantationRequest[] = [
     ],
     landmarkPhotos: [],
     status: 'completed',
+    isPlantationCompletedForAdmin: true,
     createdAt: '28 Sep 2026',
     citizenId: 'user-citizen-1',
     citizenName: 'Kartik Vichare',
@@ -387,6 +390,119 @@ const INITIAL_REQUESTS: PlantationRequest[] = [
     duplicateRisk: 'None detected',
     citizenId: 'user-citizen-5',
     citizenName: 'Priya Kulkarni',
+  },
+  {
+    id: 'REQ-2024-0112',
+    title: 'Matunga Circle Corner Garden Patch',
+    description:
+      'Open red-soil triangle beside the Matunga Circle footpath with good morning sunlight and nearby municipal water tap.',
+    location: 'Matunga East, Mumbai',
+    manualAddress: 'Near Maheshwari Udyan Gate 2, Matunga East, Mumbai 400019',
+    landmark: 'Opposite Cafe Madras Corner',
+    coordinates: '19.0274° N, 72.8553° E',
+    areaPhotos: [
+      'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=600&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format&fit=crop&q=80',
+    ],
+    landmarkPhotos: [],
+    status: 'pending',
+    createdAt: 'Today, 09:15 AM',
+    distanceKm: 1.3,
+    duplicateRisk: 'None detected',
+    citizenId: 'user-citizen-2',
+    citizenName: 'Tanvi Sawant',
+    nurturingUpdates: [],
+  },
+  {
+    id: 'REQ-2024-0095',
+    title: 'Worli Sea Face Green Buffer',
+    description:
+      'Wind-resistant coastal strip along the inner garden border ideal for Karanj and Indian Almond saplings.',
+    location: 'Worli Sea Face, Mumbai',
+    manualAddress: 'Near Mela Junction Garden Strip, Worli Sea Face, Mumbai 400018',
+    landmark: 'Opposite Worli Dairy Bus Stop',
+    coordinates: '19.0096° N, 72.8157° E',
+    areaPhotos: [
+      'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?w=600&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1511497584788-876760111969?w=600&auto=format&fit=crop&q=80',
+    ],
+    landmarkPhotos: [],
+    status: 'scheduled',
+    createdAt: '10 Dec 2026',
+    distanceKm: 2.0,
+    duplicateRisk: 'None detected',
+    citizenId: 'user-citizen-3',
+    citizenName: 'Aniket Deshmukh',
+    assignedVolunteerId: 'user-vol-1',
+    assignedVolunteerName: 'Vaibhav Shirke',
+    assignedVolunteerLevel: 'Level 4 • 25+ Plantations',
+    schedule: {
+      date: 'Sat, 19 Dec',
+      timeSlot: 'Morning (8:00 AM - 11:00 AM)',
+      checklist: [
+        'Native saplings (arranged or pickup confirmed)',
+        'Organic compost / Vermicompost (2-3 kg per sapling)',
+        'Bamboo tree guard / Tree protection cage',
+      ],
+      notes: 'Bringing 4 Karanj saplings and bamboo guards from Dadar hub.',
+      isApprovedByAdmin: true,
+    },
+    nurturingUpdates: [],
+  },
+  {
+    id: 'REQ-2024-0091',
+    title: 'Parel Flyover Pillar 14 Median',
+    description:
+      'Proposed roadside strip near Parel TT flyover pillar for small shade trees.',
+    location: 'Dr. Babasaheb Ambedkar Road, Parel',
+    manualAddress: 'Below Parel Flyover Pillar 14, Parel East, Mumbai 400012',
+    landmark: 'Near KEM Hospital Main Gate',
+    coordinates: '19.0022° N, 72.8416° E',
+    areaPhotos: [
+      'https://images.unsplash.com/photo-1544717305-2782549b5136?w=600&auto=format&fit=crop&q=80',
+    ],
+    landmarkPhotos: [],
+    status: 'suspended',
+    createdAt: '08 Dec 2026',
+    distanceKm: 1.7,
+    duplicateRisk: 'None detected',
+    citizenId: 'user-citizen-4',
+    citizenName: 'Prakash More',
+    assignedVolunteerId: 'vol-app-2',
+    assignedVolunteerName: 'Sneha Joshi',
+    suspendedByVolunteerId: 'vol-app-2',
+    suspendedByVolunteerName: 'Sneha Joshi',
+    suspendedAt: '12 Dec 2026',
+    suspensionReason:
+      'Visited site — area is fully concretized under the flyover ramp with underground utility cables and no open soil pit space for saplings.',
+    nurturingUpdates: [],
+  },
+  {
+    id: 'REQ-2024-0099',
+    title: 'Wadala Station East Canopy Belt',
+    description:
+      'High-priority municipal road verge outside Wadala Road station needing shade cover for daily commuters.',
+    location: 'Wadala East, Mumbai',
+    manualAddress: 'Outside Wadala Station East Exit, Mumbai 400031',
+    landmark: 'Near Monorail Skywalk Staircase',
+    coordinates: '19.0161° N, 72.8594° E',
+    areaPhotos: [
+      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=80',
+    ],
+    landmarkPhotos: [],
+    status: 'assigned',
+    createdAt: '09 Dec 2026',
+    distanceKm: 2.3,
+    duplicateRisk: 'None detected',
+    citizenId: 'user-citizen-5',
+    citizenName: 'Priya Kulkarni',
+    isTakenOverByAdmin: true,
+    assignedVolunteerId: 'admin-team',
+    assignedVolunteerName: 'Aanandvan Direct Mobile Squad',
+    assignedVolunteerLevel: 'Aanandvan Core Team',
+    adminTakeoverNote:
+      'Urgent municipal corridor drive — Aanandvan Direct Mobile Squad is taking over execution with heavy digging equipment.',
+    nurturingUpdates: [],
   },
 ];
 
@@ -928,7 +1044,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const title = target?.title || 'Plantation Drive';
 
     setRequests(prev =>
-      prev.map(req => (req.id === id ? { ...req, status: 'verified', adminClarificationNotes: undefined } : req))
+      prev.map(req =>
+        req.id === id
+          ? {
+              ...req,
+              status: 'verified',
+              adminClarificationNotes: undefined,
+              suspensionReason: undefined,
+              suspendedByVolunteerId: undefined,
+              suspendedByVolunteerName: undefined,
+              suspendedAt: undefined,
+            }
+          : req
+      )
     );
 
     // Notify Citizen that their request was verified and posted
@@ -998,10 +1126,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications(prev => [citizenNotif, ...prev]);
   };
 
-  // ─── Admin Takes Over Unaccepted Drive ────────────────────────────────────
-  const adminTakeoverRequest = (id: string) => {
+  // ─── Admin Takes Over Drive (Unaccepted or Reassigned from Volunteer) ───
+  const adminTakeoverRequest = (id: string, note?: string) => {
     const target = requests.find(r => r.id === id);
     const title = target?.title || 'Plantation Drive';
+    const cleanNote = note?.trim();
+    const prevVolunteerId = target?.assignedVolunteerId;
+    const hadVolunteer = !!prevVolunteerId && prevVolunteerId !== 'admin-team';
 
     setRequests(prev =>
       prev.map(req =>
@@ -1010,6 +1141,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...req,
               status: 'assigned',
               isTakenOverByAdmin: true,
+              adminTakeoverNote: cleanNote || req.adminTakeoverNote,
               assignedVolunteerId: 'admin-team',
               assignedVolunteerName: 'Aanandvan Direct Mobile Squad',
               assignedVolunteerLevel: 'Aanandvan Core Team',
@@ -1017,6 +1149,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : req
       )
     );
+
+    if (hadVolunteer && prevVolunteerId) {
+      setVolunteers(prev =>
+        prev.map(v =>
+          v.id === prevVolunteerId
+            ? {
+                ...v,
+                ongoingDrivesCount: Math.max(0, (v.ongoingDrivesCount || 1) - 1),
+              }
+            : v
+        )
+      );
+
+      const volunteerNotif: AppNotificationItem = {
+        id: `n-vol-${Date.now()}`,
+        section: 'Today',
+        title: 'Admin Took Over Assigned Request',
+        body: cleanNote
+          ? `Admin squad took over "${title}". Note: "${cleanNote}"`
+          : `Admin squad took over "${title}" for direct execution.`,
+        time: 'Just now',
+        icon: 'shield',
+        unread: true,
+        requestId: id,
+      };
+      setNotifications(prev => [volunteerNotif, ...prev]);
+    }
 
     const citizenNotif: AppNotificationItem = {
       id: `n-${Date.now()}`,
@@ -1153,8 +1312,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         req.id === id
           ? {
               ...req,
-              status: 'completed',
+              status: 'in_progress',
+              isPlantationCompletedForAdmin: true,
               activityReport: activity,
+              activityUpdate: activity,
             }
           : req
       )
@@ -1231,6 +1392,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       treesCount: (prev.treesCount || 0) + activity.saplingsPlanted,
     }));
+  };
+
+  // ─── Volunteer Suspends Request (Wrong Location / No Space / Site Issue) ─
+  const volunteerSuspendRequest = (id: string, reason: string) => {
+    const target = requests.find(r => r.id === id);
+    const title = target?.title || 'Plantation Drive';
+    const cleanReason = reason.trim();
+    const todayStr = new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    setRequests(prev =>
+      prev.map(req =>
+        req.id === id
+          ? {
+              ...req,
+              status: 'suspended',
+              suspensionReason: cleanReason,
+              suspendedByVolunteerId: currentUser.id,
+              suspendedByVolunteerName: currentUser.name || 'Volunteer',
+              suspendedAt: todayStr,
+            }
+          : req
+      )
+    );
+
+    if (target?.assignedVolunteerId === currentUser.id) {
+      setVolunteers(prev =>
+        prev.map(v =>
+          v.id === currentUser.id
+            ? {
+                ...v,
+                ongoingDrivesCount: Math.max(0, (v.ongoingDrivesCount || 1) - 1),
+                lastActiveDate: 'Today',
+              }
+            : v
+        )
+      );
+    }
+
+    const adminItem: AdminInboxItem = {
+      id: `inb-${Date.now()}`,
+      title: 'Request Suspended by Volunteer',
+      body: `${currentUser.name || 'Volunteer'} suspended #${id} (${title}): "${cleanReason}".`,
+      time: 'Just now',
+      icon: 'alert-triangle',
+      unread: true,
+      route: '/pages/admin-planting-updates',
+      params: { tab: 'suspended' },
+    };
+    setAdminInbox(prev => [adminItem, ...prev]);
+
+    const citizenNotif: AppNotificationItem = {
+      id: `n-${Date.now()}`,
+      section: 'Today',
+      title: 'Plantation Spot Flagged for Review',
+      body: `Volunteer noted an issue at "${title}": ${cleanReason}. Admin is reviewing this request.`,
+      time: 'Just now',
+      icon: 'alert-triangle',
+      unread: true,
+      requestId: id,
+    };
+    setNotifications(prev => [citizenNotif, ...prev]);
   };
 
   // ─── Phase 2: Ongoing Nurturing Updates (Watering, Weeding, Guard Check) ─
@@ -1587,6 +1813,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         volunteerScheduleRequest,
         adminApproveSchedule,
         volunteerUploadActivity,
+        volunteerSuspendRequest,
         addNurturingUpdate,
         markNotificationAsRead,
         markAllNotificationsAsRead,

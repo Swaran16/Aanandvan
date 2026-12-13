@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
   Image,
   Linking,
   Modal,
@@ -14,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/common';
 import { Icon } from '@/components/common/Icon';
 import { AcceptRequestModal } from '@/components/volunteer/AcceptRequestModal';
+import { SuspendRequestModal } from '@/components/volunteer/SuspendRequestModal';
 import { useApp } from '@/context/AppContext';
 
 const DEFAULT_AREA_PHOTOS = [
@@ -35,6 +37,7 @@ const STATUS_BADGE: Record<string, { label: string; bg: string; fg: string }> = 
   scheduled: { label: 'Scheduled', bg: '#DCFCE7', fg: '#166534' },
   in_progress: { label: 'In Progress', bg: '#E0F2FE', fg: '#0369A1' },
   completed: { label: 'Planted & Nurturing', bg: '#CCF2DB', fg: '#0D4E2B' },
+  suspended: { label: 'Suspended', bg: '#FEE2E2', fg: '#B91C1C' },
   maintenance_due: { label: 'Maintenance Due', bg: '#FEE2E2', fg: '#B91C1C' },
   rejected: { label: 'Rejected', bg: '#FEE2E2', fg: '#B91C1C' },
 };
@@ -49,8 +52,9 @@ function chunkIntoRows<T>(items: T[], size: number): T[][] {
 
 export default function RequestDetailsScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { currentRole, requests, updateCitizenRequest } = useApp();
+  const { currentRole, requests, updateCitizenRequest, volunteerSuspendRequest } = useApp();
   const [acceptModalVisible, setAcceptModalVisible] = useState(false);
+  const [suspendModalVisible, setSuspendModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
 
   const req = useMemo(() => {
@@ -89,6 +93,10 @@ export default function RequestDetailsScreen() {
   const isScheduled = req.status === 'scheduled';
   const isInProgress = req.status === 'in_progress';
   const isCompleted = req.status === 'completed';
+  const isSuspended = req.status === 'suspended';
+  const hasPlanted = isCompleted || !!req.activityReport || !!req.activityUpdate;
+  const canVolunteerSuspend =
+    isVolunteer && !hasPlanted && (isVerified || isAssigned || isScheduled || isInProgress);
 
   const statusMeta = STATUS_BADGE[req.status] ?? {
     label: req.status.replace(/_/g, ' '),
@@ -130,6 +138,16 @@ export default function RequestDetailsScreen() {
     setEditModalVisible(false);
   };
 
+  const handleConfirmSuspend = (reason: string) => {
+    volunteerSuspendRequest(req.id, reason);
+    setSuspendModalVisible(false);
+    Alert.alert(
+      'Request Suspended',
+      'Your note has been recorded and sent to the Admin team under Planting Updates.',
+      [{ text: 'OK', onPress: () => router.back() }]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -167,6 +185,31 @@ export default function RequestDetailsScreen() {
             <Text style={styles.reqIdText}>{formattedId}</Text>
           </View>
         </View>
+
+        {/* ─── Admin Takeover Note (if taken over by Admin squad) ─── */}
+        {req.isTakenOverByAdmin && req.adminTakeoverNote && (
+          <View style={styles.takeoverAlert}>
+            <View style={styles.alertHeader}>
+              <Icon name="shield" size={18} color="#163E2B" />
+              <Text style={styles.takeoverAlertTitle}>Admin Squad Takeover Note</Text>
+            </View>
+            <Text style={styles.takeoverAlertBody}>{req.adminTakeoverNote}</Text>
+          </View>
+        )}
+
+        {/* ─── Volunteer Suspension Alert (if suspended) ─── */}
+        {isSuspended && (
+          <View style={styles.clarificationAlert}>
+            <View style={styles.alertHeader}>
+              <Icon name="alert-triangle" size={18} color="#B91C1C" />
+              <Text style={styles.alertTitle}>Request Suspended by Volunteer</Text>
+            </View>
+            <Text style={styles.alertBody}>
+              {req.suspensionReason || 'Flagged for site inspection by volunteer.'}
+              {req.suspendedByVolunteerName ? `\n— Reported by ${req.suspendedByVolunteerName}` : ''}
+            </Text>
+          </View>
+        )}
 
         {/* ─── Admin Clarification Alert (if needs_info) ─── */}
         {isNeedsInfo && (
@@ -398,7 +441,7 @@ export default function RequestDetailsScreen() {
           </TouchableOpacity>
         )}
 
-        {isVolunteer && isScheduled && (
+        {isVolunteer && (isScheduled || (isInProgress && !hasPlanted)) && (
           <TouchableOpacity
             style={styles.primaryBtn}
             onPress={() =>
@@ -410,20 +453,8 @@ export default function RequestDetailsScreen() {
           </TouchableOpacity>
         )}
 
-        {isVolunteer && isInProgress && (
-          <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={() =>
-              router.push({ pathname: '/pages/upload-activity', params: { id: req.id } } as any)
-            }
-            activeOpacity={0.85}
-          >
-            <Text style={styles.primaryBtnText}>Upload plantation activity</Text>
-          </TouchableOpacity>
-        )}
-
-        {/* Volunteer completed: Log Nurturing button */}
-        {isVolunteer && isCompleted && (
+        {/* Volunteer planted: Log Nurturing button */}
+        {isVolunteer && hasPlanted && (
           <TouchableOpacity
             style={styles.primaryBtn}
             onPress={() =>
@@ -432,6 +463,17 @@ export default function RequestDetailsScreen() {
             activeOpacity={0.85}
           >
             <Text style={styles.primaryBtnText}>+ Log Nurturing & Watering Update</Text>
+          </TouchableOpacity>
+        )}
+
+        {canVolunteerSuspend && (
+          <TouchableOpacity
+            style={styles.suspendBtn}
+            onPress={() => setSuspendModalVisible(true)}
+            activeOpacity={0.85}
+          >
+            <Icon name="alert-triangle" size={16} color="#B91C1C" />
+            <Text style={styles.suspendBtnText}>Suspend Request (Report Issue)</Text>
           </TouchableOpacity>
         )}
 
@@ -458,9 +500,11 @@ export default function RequestDetailsScreen() {
               color="#0B3B24"
             />
             <Text style={styles.completedText}>
-              {isCompleted
+              {isSuspended
+                ? `Flagged for Admin review: ${req.suspensionReason || 'Site issue reported by volunteer.'}`
+                : hasPlanted
                 ? `Plantation completed by ${req.assignedVolunteerName || 'Vaibhav Shirke'}! Nurturing is ongoing.`
-                : isAssigned || isInProgress
+                : isAssigned || isScheduled || isInProgress
                 ? `${req.assignedVolunteerName || 'Vaibhav Shirke'} is working on this drive.`
                 : isVerified
                 ? 'Request verified by Admin & open for volunteers to accept.'
@@ -477,6 +521,14 @@ export default function RequestDetailsScreen() {
         requestLocation={req.location}
         onAcceptAndSchedule={handleAcceptAndSchedule}
         onClose={() => setAcceptModalVisible(false)}
+      />
+
+      {/* Volunteer Suspend Request Modal */}
+      <SuspendRequestModal
+        visible={suspendModalVisible}
+        requestTitle={req.title}
+        onConfirmSuspend={handleConfirmSuspend}
+        onClose={() => setSuspendModalVisible(false)}
       />
 
       {/* Citizen Edit Request Modal (for clarification) */}
@@ -627,6 +679,24 @@ const styles = StyleSheet.create({
     color: '#7F1D1D',
     lineHeight: 18,
     marginBottom: 10,
+  },
+  takeoverAlert: {
+    backgroundColor: '#EBF4EF',
+    borderWidth: 1,
+    borderColor: '#C9E2D4',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 18,
+  },
+  takeoverAlertTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#163E2B',
+  },
+  takeoverAlertBody: {
+    fontSize: 13,
+    color: '#1F2937',
+    lineHeight: 18,
   },
   editRequestBtn: {
     flexDirection: 'row',
@@ -895,6 +965,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  suspendBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    marginTop: 8,
+  },
+  suspendBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   completedBanner: {
     flexDirection: 'row',
